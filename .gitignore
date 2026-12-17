@@ -1,11 +1,13 @@
 build/
 build-*/
 *.user
-/sample_texts
 /.vs
 /debug
 /release
 /resources
+/sample_texts
+/tests
 *.pro
 *.slnx
 *.md
+*.txt
