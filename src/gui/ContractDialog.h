@@ -1,0 +1,37 @@
+#pragma once
+#include <QDialog>
+#include <string>
+#include "core/Author.h"
+#include "core/Contract.h"
+#include "core/Publication.h"
+#include "core/Repository.h"
+
+class QComboBox;
+class QDateEdit;
+class QDoubleSpinBox;
+
+class ContractDialog : public QDialog {
+    Q_OBJECT
+    const Repository<Author>& authors_;
+    const Repository<Publication>& publications_;
+    QComboBox* authorBox_;
+    QComboBox* publicationBox_;
+    QDoubleSpinBox* royaltySpin_;
+    QDateEdit* signDateEdit_;
+    QDateEdit* expiryDateEdit_;
+
+    void fillPublications();   
+    void validate();           
+public:
+    
+    ContractDialog(const Repository<Author>& authors,
+                   const Repository<Publication>& publications, QWidget* parent = nullptr,
+                   const Contract* existing = nullptr);
+
+    int authorId() const;
+    int publicationId() const;
+    double royaltyPercent() const;
+    std::string signDate() const;     
+    std::string expiryDate() const;   
+    void accept() override;
+};

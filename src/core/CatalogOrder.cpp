@@ -1,0 +1,26 @@
+#include "CatalogOrder.h"
+#include <iomanip>
+#include <istream>
+#include <ostream>
+
+
+std::ostream& operator<<(std::ostream& os, const CatalogOrder& o) {
+    return os << o.id_ << ' ' << o.publicationId_ << ' ' << std::quoted(o.customer_) << ' ' << o.quantity_ << ' '
+              << o.unitPrice_ << ' ' << std::quoted(o.date_) << ' ' << static_cast<int>(o.status_) << ' '
+              << o.employeeId_;
+}
+
+std::istream& operator>>(std::istream& is, CatalogOrder& o) {
+    int id, pub, quantity, status, employee;
+    double price;
+    std::string customer, date;
+    if (!(is >> id >> pub >> std::quoted(customer) >> quantity >> price >> std::quoted(date) >> status >> employee))
+        return is;
+    if (quantity <= 0 || price < 0 || status < 0 || status > 3) {
+        is.setstate(std::ios::failbit);
+        return is;
+    }
+    o = CatalogOrder(id, pub, customer, quantity, price, date, employee);
+    o.status_ = static_cast<OrderStatus>(status);
+    return is;
+}

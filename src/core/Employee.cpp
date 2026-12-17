@@ -1,0 +1,30 @@
+#include "Employee.h"
+#include <iomanip>
+#include <istream>
+#include <ostream>
+#include <utility>
+#include "Utils.h"
+
+Employee::Employee(int id, std::string login, std::string fullName, std::string position,
+                   std::string passwordHash)
+    : id_(id), login_(std::move(login)), fullName_(std::move(fullName)),
+      position_(std::move(position)), passwordHash_(std::move(passwordHash)) {}
+
+bool Employee::checkPassword(const std::string& password) const {
+    return util::hashPassword(login_, password) == passwordHash_;
+}
+
+
+std::ostream& operator<<(std::ostream& os, const Employee& e) {
+    return os << e.id_ << ' ' << std::quoted(e.login_) << ' ' << std::quoted(e.fullName_) << ' '
+              << std::quoted(e.position_) << ' ' << std::quoted(e.passwordHash_);
+}
+
+std::istream& operator>>(std::istream& is, Employee& e) {
+    int id;
+    std::string login, fullName, position, hash;
+    if (is >> id >> std::quoted(login) >> std::quoted(fullName) >> std::quoted(position) >>
+        std::quoted(hash))
+        e = Employee(id, login, fullName, position, hash);
+    return is;
+}

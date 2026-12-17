@@ -1,0 +1,124 @@
+#include "SubmissionDialog.h"
+
+#include <QDialogButtonBox>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QVBoxLayout>
+
+#include "InputRules.h"
+#include "core/Exceptions.h"
+#include "core/Utils.h"
+
+SubmissionDialog::SubmissionDialog(QWidget* parent) : QDialog(parent) {
+    setWindowTitle("Предложить произведение на редактуру");
+
+    lastNameEdit_ = new QLineEdit;
+    firstNameEdit_ = new QLineEdit;
+    middleNameEdit_ = new QLineEdit;
+    emailEdit_ = new QLineEdit;
+    phoneEdit_ = new QLineEdit;
+    titleEdit_ = new QLineEdit;
+    genreEdit_ = new QLineEdit;
+    fileEdit_ = new QLineEdit;
+    fileEdit_->setReadOnly(true);
+
+    InputRules::nameField(lastNameEdit_, 60);
+    InputRules::nameField(firstNameEdit_, 60);
+    InputRules::nameField(middleNameEdit_, 60);
+    InputRules::emailField(emailEdit_);
+    InputRules::phoneField(phoneEdit_);
+    InputRules::titleField(titleEdit_);
+    InputRules::nameField(genreEdit_, 80);
+
+    lastNameEdit_->setPlaceholderText("Иванов");
+    firstNameEdit_->setPlaceholderText("Алексей");
+    middleNameEdit_->setPlaceholderText("Сергеевич");
+    emailEdit_->setPlaceholderText("name@example.by");
+    phoneEdit_->setPlaceholderText("+375 29 123-45-67");
+    titleEdit_->setPlaceholderText("Название произведения");
+    genreEdit_->setPlaceholderText("Например: Фантастика");
+    fileEdit_->setPlaceholderText("Файл DOCX не выбран");
+
+    connect(phoneEdit_, &QLineEdit::editingFinished, this, [this] {
+        const std::string normalized = util::normalizePhone(phoneEdit_->text().toStdString());
+        if (!normalized.empty()) phoneEdit_->setText(QString::fromStdString(normalized));
+    });
+
+    auto* fileRow = new QWidget;
+    auto* fileLayout = new QHBoxLayout(fileRow);
+    fileLayout->setContentsMargins(0, 0, 0, 0);
+    auto* browseButton = new QPushButton("Выбрать DOCX…");
+    fileLayout->addWidget(fileEdit_, 1);
+    fileLayout->addWidget(browseButton);
+    connect(browseButton, &QPushButton::clicked, this, &SubmissionDialog::chooseFile);
+
+    auto* form = new QFormLayout;
+    form->addRow("Фамилия:", lastNameEdit_);
+    form->addRow("Имя:", firstNameEdit_);
+    form->addRow("Отчество:", middleNameEdit_);
+    form->addRow("Email:", emailEdit_);
+    form->addRow("Телефон:", phoneEdit_);
+    form->addRow("Название произведения:", titleEdit_);
+    form->addRow("Жанр (введите свой):", genreEdit_);
+    form->addRow("Документ:", fileRow);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Ok)->setText("Отправить");
+    connect(buttons, &QDialogButtonBox::accepted, this, &SubmissionDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    auto* layout = new QVBoxLayout(this);
+    layout->addLayout(form);
+    layout->addWidget(buttons);
+    setMinimumWidth(520);
+}
+
+void SubmissionDialog::chooseFile() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Выберите произведение", {}, "Документы Word (*.docx)");
+    if (!path.isEmpty()) fileEdit_->setText(path);
+}
+
+QString SubmissionDialog::lastName() const { return lastNameEdit_->text().trimmed(); }
+QString SubmissionDialog::firstName() const { return firstNameEdit_->text().trimmed(); }
+QString SubmissionDialog::middleName() const { return middleNameEdit_->text().trimmed(); }
+QString SubmissionDialog::email() const { return emailEdit_->text().trimmed(); }
+QString SubmissionDialog::phone() const { return phoneEdit_->text().trimmed(); }
+QString SubmissionDialog::title() const { return titleEdit_->text().trimmed(); }
+QString SubmissionDialog::genre() const { return genreEdit_->text().trimmed(); }
+QString SubmissionDialog::filePath() const { return fileEdit_->text().trimmed(); }
+
+void SubmissionDialog::validate() {
+    const char* nameHint = " (только буквы, пробел, дефис)";
+    if (!util::isValidName(lastName().toStdString()))
+        throw InvalidInputException(std::string("Фамилия") + nameHint);
+    if (!util::isValidName(firstName().toStdString()))
+        throw InvalidInputException(std::string("Имя") + nameHint);
+    if (!util::isValidName(middleName().toStdString()))
+        throw InvalidInputException(std::string("Отчество") + nameHint);
+
+    if (!InputRules::isValidEmail(email()))
+        throw InvalidInputException("Email (пример: name@example.by)");
+    if (!InputRules::isValidPhone(phone()))
+        throw InvalidInputException("Телефон (например: +375 29 123-45-67)");
+    if (!InputRules::isValidTitle(title()))
+        throw InvalidInputException("название произведения");
+    if (!util::isValidName(genre().toStdString()))
+        throw InvalidInputException("жанр (введите название буквами)");
+    if (filePath().isEmpty() || QFileInfo(filePath()).suffix().compare("docx", Qt::CaseInsensitive) != 0)
+        throw InvalidInputException("документ DOCX");
+}
+
+void SubmissionDialog::accept() {
+    try {
+        validate();
+        QDialog::accept();
+    } catch (const PublishingException& e) {
+        QMessageBox::warning(this, "Проверьте данные", QString::fromStdString(e.what()));
+    }
+}
