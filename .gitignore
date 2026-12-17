@@ -1,0 +1,12 @@
+build/
+build-*/
+*.user
+/PublishingHouse.pro
+/PublishingHouse.qtvscr
+/PublishingHouse.slnx
+/tests
+/sample_texts
+/resources
+/release
+/debug
+/.vs
