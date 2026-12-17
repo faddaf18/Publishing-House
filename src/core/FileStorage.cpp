@@ -1,17 +1,19 @@
+#include <utility>
 #include "FileStorage.h"
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iterator>
 #include <sstream>
 #include <type_traits>
+#include "Exceptions.h"
 #include "Author.h"
 #include "CatalogItem.h"
 #include "CatalogOrder.h"
 #include "Contract.h"
 #include "EBook.h"
 #include "Employee.h"
-#include "Exceptions.h"
 #include "Genre.h"
 #include "PrintBook.h"
 #include "PrintRequest.h"
@@ -21,9 +23,20 @@
 namespace fs = std::filesystem;
 
 namespace {
-// Строка UTF-8 -> путь. Без этого на Windows кириллица в пути читается как ANSI и файл не открывается.
+                                                                                                       
 fs::path toPath(const std::string& utf8) {
     return fs::path(std::u8string(utf8.begin(), utf8.end()));
+}
+
+std::string readBinaryFile(const std::string& fileName) {
+    std::ifstream input(toPath(fileName), std::ios::binary);
+    if (!input) return {};
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+void ensureDirectory(const std::string& directory, std::error_code& error) {
+    fs::create_directories(toPath(directory), error);
+    if (error) throw PublishingException("Не удалось создать папку: " + directory);
 }
 }
 
@@ -55,7 +68,7 @@ std::string FileStorage::coverFile(int publicationId) const {
     return coversDir_ + "/publication_" + std::to_string(publicationId) + ".png";
 }
 
-// Запись: по одному объекту в строке, через operator<<
+                                                       
 template <typename T>
 void FileStorage::save(const Repository<T>& repo, const std::string& fileName) const {
     std::ofstream out(toPath(fileName), std::ios::trunc);
@@ -64,8 +77,8 @@ void FileStorage::save(const Repository<T>& repo, const std::string& fileName) c
     if (!out) throw PublishingException("Ошибка записи в файл: " + fileName);
 }
 
-// Чтение: строка за строкой. Отсутствующий файл = пустой репозиторий.
-// Для Publication нужна фабрика (readPublication), для остальных — operator>>.
+                                                                      
+                                                                               
 template <typename T>
 void FileStorage::load(Repository<T>& repo, const std::string& fileName) const {
     std::ifstream in(toPath(fileName));
@@ -90,7 +103,7 @@ void FileStorage::load(Repository<T>& repo, const std::string& fileName) const {
     }
 }
 
-// Определяем тип по первому слову строки, создаём объект и читаем его целиком
+                                                                              
 PublicationPtr FileStorage::readPublication(std::istream& is) const {
     auto start = is.tellg();
     std::string tag;
@@ -130,15 +143,14 @@ void FileStorage::saveSignatures(const PublishingHouse& house) const {
     bool directoryCreated = false;
 
     for (const auto& contract : house.contracts_) {
-        const std::pair<const char*, const std::string*> signatures[] = {
+        const std::array<std::pair<const char*, const std::string*>, 2> signatures{{
             {"author", &contract->getAuthorSignature()},
             {"employee", &contract->getEmployeeSignature()}
-        };
+        }};
         for (const auto& [owner, data] : signatures) {
             if (data->empty()) continue;
             if (!directoryCreated) {
-                fs::create_directories(toPath(signaturesDir_), error);
-                if (error) throw PublishingException("Не удалось создать папку: " + signaturesDir_);
+                ensureDirectory(signaturesDir_, error);
                 directoryCreated = true;
             }
             const std::string fileName = signatureFile(contract->getId(), owner);
@@ -158,8 +170,7 @@ void FileStorage::saveCovers(const PublishingHouse& house) const {
     for (const auto& item : house.catalogItems_) {
         if (!item->hasCover()) continue;
         if (!directoryCreated) {
-            fs::create_directories(toPath(coversDir_), error);
-            if (error) throw PublishingException("Не удалось создать папку: " + coversDir_);
+            ensureDirectory(coversDir_, error);
             directoryCreated = true;
         }
         const std::string fileName = coverFile(item->getPublicationId());
@@ -191,113 +202,96 @@ void FileStorage::saveAll(const PublishingHouse& house) const {
     saveCovers(house);
 }
 
-void FileStorage::loadAll(PublishingHouse& house) const {
-    // Сначала читаем во временные репозитории: при ошибке данные в программе не портятся
-    Repository<Author> authors;
-    Repository<Employee> employees;
-    Repository<Genre> genres;
-    Repository<Publication> publications;
-    Repository<Contract> contracts;
-
-    load(authors, authorsFile_);
-    load(employees, employeesFile_);
-    load(genres, genresFile_);
-    load(publications, publicationsFile_);
-    for (const auto& p : publications) {
-        try { authors.findById(p->getAuthorId()); }
-        catch (const PublishingException&) { throw FileCorruptedException(publicationsFile_); }
-    }
-
-    Repository<PrintShop> shops;
-    Repository<PrintRequest> requests;
-    load(shops, printShopsFile_);
-    load(requests, printRequestsFile_);
-    for (const auto& r : requests) {
-        try {
-            publications.findById(r->getPublicationId());
-            shops.findById(r->getShopId());
-            if (r->getEmployeeId() != 0) employees.findById(r->getEmployeeId());
-        } catch (const PublishingException&) {
-            throw FileCorruptedException(printRequestsFile_);
-        }
-    }
-    {   // история заявок
-        std::ifstream hist(toPath(printHistoryFile_));
-        std::string hline;
-        while (hist && std::getline(hist, hline)) {
-            if (hline.empty()) continue;
-            std::istringstream hs(hline);
-            int requestId, status, employeeId;
-            std::string date, note;
-            if (!(hs >> requestId >> std::quoted(date) >> status >> employeeId >> std::quoted(note)) ||
-                status < 0 || status > 6)
-                throw FileCorruptedException(printHistoryFile_);
-            // снимок состояния «до действия» нужен для отмены; в файлах старой версии его нет
-            int prevStatus = 0;
-            long long prevPrinted = -1;
-            double prevExtra = 0;
-            if (!(hs >> prevStatus >> prevPrinted >> prevExtra) || prevStatus < 0 || prevStatus > 6) {
-                prevStatus = 0;
-                prevPrinted = -1;
-                prevExtra = 0;
-            }
-            try {
-                requests.findById(requestId)->addEvent({date, static_cast<PrintStatus>(status), employeeId, note,
-                                                        static_cast<PrintStatus>(prevStatus), prevPrinted, prevExtra});
-            } catch (const PublishingException&) {
-                throw FileCorruptedException(printHistoryFile_);
-            }
-        }
-    }
-
-    // Договоры: id автора и издания заменяем указателями; сотрудник и подписи — необязательные
-    std::ifstream in(toPath(contractsFile_));
+void FileStorage::loadPrintHistory(Repository<PrintRequest>& requests) const {
+    std::ifstream history(toPath(printHistoryFile_));
     std::string line;
-    while (in && std::getline(in, line)) {
+    while (std::getline(history, line)) {
         if (line.empty()) continue;
-        std::istringstream iss(line);
-        int id, authorId, publicationId, status;
-        double royalty;
-        std::string signDate, expiryDate;
-        if (!(iss >> id >> authorId >> publicationId >> royalty
-                  >> std::quoted(signDate) >> std::quoted(expiryDate) >> status) ||
-            status < 0 || status > 4)
-            throw FileCorruptedException(contractsFile_);
+        std::istringstream input(line);
+        int requestId = 0;
+        int status = 0;
         int employeeId = 0;
-        if (!(iss >> employeeId)) employeeId = 0;   // файлы старой версии без этого поля
+        std::string date;
+        std::string note;
+        if (!(input >> requestId >> std::quoted(date) >> status >> employeeId >> std::quoted(note)) ||
+            status < 0 || status > 6) {
+            throw FileCorruptedException(printHistoryFile_);
+        }
+
+        int previousStatus = 0;
+        long long previousPrinted = -1;
+        double previousExtra = 0.0;
+        if (!(input >> previousStatus >> previousPrinted >> previousExtra) ||
+            previousStatus < 0 || previousStatus > 6) {
+            previousStatus = 0;
+            previousPrinted = -1;
+            previousExtra = 0.0;
+        }
+
+        try {
+            requests.findById(requestId)->addEvent({date, static_cast<PrintStatus>(status), employeeId, note,
+                static_cast<PrintStatus>(previousStatus), previousPrinted, previousExtra});
+        } catch (const PublishingException&) {
+            throw FileCorruptedException(printHistoryFile_);
+        }
+    }
+}
+
+void FileStorage::loadContracts(const Repository<Author>& authors,
+                                const Repository<Publication>& publications,
+                                const Repository<Employee>& employees,
+                                Repository<Contract>& contracts) const {
+    std::ifstream input(toPath(contractsFile_));
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line.empty()) continue;
+        std::istringstream record(line);
+        int id = 0;
+        int authorId = 0;
+        int publicationId = 0;
+        int status = 0;
+        double royalty = 0.0;
+        std::string signDate;
+        std::string expiryDate;
+        if (!(record >> id >> authorId >> publicationId >> royalty >> std::quoted(signDate) >>
+              std::quoted(expiryDate) >> status) || status < 0 || status > 4) {
+            throw FileCorruptedException(contractsFile_);
+        }
+        int employeeId = 0;
+        if (!(record >> employeeId)) employeeId = 0;                                          
         try {
             auto author = authors.findById(authorId);
             auto publication = publications.findById(publicationId);
             if (employeeId != 0) employees.findById(employeeId);
-            auto c = std::make_shared<Contract>(id, author.get(), publication.get(),
-                                                royalty, signDate, expiryDate);
-            c->setStatus(static_cast<ContractStatus>(status));
-            c->setEmployeeId(employeeId);
-            contracts.add(c);
+            auto contract = std::make_shared<Contract>(id, author.get(), publication.get(), royalty,
+                                                       signDate, expiryDate);
+            contract->setStatus(static_cast<ContractStatus>(status));
+            contract->setEmployeeId(employeeId);
+            contracts.add(contract);
         } catch (const PublishingException&) {
             throw FileCorruptedException(contractsFile_);
         }
     }
 
-    // Подписи: файл есть — подпись есть
-    auto readBinary = [](const std::string& file) {
-        std::ifstream f(toPath(file), std::ios::binary);
-        if (!f) return std::string();
-        return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    };
-    for (const auto& c : contracts)
-        c->setSignatures(readBinary(signatureFile(c->getId(), "author")),
-                         readBinary(signatureFile(c->getId(), "employee")));
+    for (const auto& contract : contracts) {
+        contract->setSignatures(readBinaryFile(signatureFile(contract->getId(), "author")),
+                                readBinaryFile(signatureFile(contract->getId(), "employee")));
+    }
+}
 
-    // каталог: карточки, обложки и заказы
-    Repository<CatalogItem> catalogItems;
-    Repository<CatalogOrder> catalogOrders;
+void FileStorage::loadCatalogData(const Repository<Publication>& publications,
+                                  const Repository<Employee>& employees,
+                                  Repository<CatalogItem>& catalogItems,
+                                  Repository<CatalogOrder>& catalogOrders) const {
     load(catalogItems, catalogFile_);
     load(catalogOrders, ordersFile_);
     for (const auto& item : catalogItems) {
-        try { publications.findById(item->getPublicationId()); }
-        catch (const PublishingException&) { throw FileCorruptedException(catalogFile_); }
-        item->setCover(readBinary(coverFile(item->getPublicationId())));
+        try {
+            publications.findById(item->getPublicationId());
+        } catch (const PublishingException&) {
+            throw FileCorruptedException(catalogFile_);
+        }
+        item->setCover(readBinaryFile(coverFile(item->getPublicationId())));
     }
     for (const auto& order : catalogOrders) {
         try {
@@ -307,6 +301,47 @@ void FileStorage::loadAll(PublishingHouse& house) const {
             throw FileCorruptedException(ordersFile_);
         }
     }
+}
+
+void FileStorage::loadAll(PublishingHouse& house) const {
+                                                                                          
+    Repository<Author> authors;
+    Repository<Employee> employees;
+    Repository<Genre> genres;
+    Repository<Publication> publications;
+    Repository<Contract> contracts;
+    Repository<PrintShop> shops;
+    Repository<PrintRequest> requests;
+    Repository<CatalogItem> catalogItems;
+    Repository<CatalogOrder> catalogOrders;
+
+    load(authors, authorsFile_);
+    load(employees, employeesFile_);
+    load(genres, genresFile_);
+    load(publications, publicationsFile_);
+    for (const auto& publication : publications) {
+        try {
+            authors.findById(publication->getAuthorId());
+        } catch (const PublishingException&) {
+            throw FileCorruptedException(publicationsFile_);
+        }
+    }
+
+    load(shops, printShopsFile_);
+    load(requests, printRequestsFile_);
+    for (const auto& request : requests) {
+        try {
+            publications.findById(request->getPublicationId());
+            shops.findById(request->getShopId());
+            if (request->getEmployeeId() != 0) employees.findById(request->getEmployeeId());
+        } catch (const PublishingException&) {
+            throw FileCorruptedException(printRequestsFile_);
+        }
+    }
+
+    loadPrintHistory(requests);
+    loadContracts(authors, publications, employees, contracts);
+    loadCatalogData(publications, employees, catalogItems, catalogOrders);
 
     house.authors_ = std::move(authors);
     house.employees_ = std::move(employees);
@@ -317,7 +352,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
     house.printRequests_ = std::move(requests);
     house.catalogItems_ = std::move(catalogItems);
     house.catalogOrders_ = std::move(catalogOrders);
-    house.ensureReferenceData();   // сотрудники и жанры по умолчанию для данных старой версии
+    house.ensureReferenceData();
 }
 
 void FileStorage::saveEmployees(const PublishingHouse& house) const {
@@ -330,7 +365,7 @@ void FileStorage::saveEmployees(const PublishingHouse& house) const {
 void FileStorage::loadEmployees(PublishingHouse& house) const {
     Repository<Employee> employees;
     load(employees, employeesFile_);
-    if (employees.size() == 0) return;   // файла нет или он пуст
+    if (employees.size() == 0) return;                           
     house.employees_ = std::move(employees);
     house.ensureReferenceData();
 }

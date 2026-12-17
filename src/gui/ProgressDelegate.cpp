@@ -5,12 +5,12 @@
 #include <QPen>
 #include <QRectF>
 
-// Полоса рисуется вручную: так она выглядит одинаково в любом стиле Windows и всегда в цветах темы
+                                                                                                   
 void ProgressDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                              const QModelIndex& index) const {
     QStyleOptionViewItem background = option;
     initStyleOption(&background, index);
-    background.text.clear();   // текст нужен только для экспорта, на экране виден прогресс-бар
+    background.text.clear();                                                                   
     QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     style->drawControl(QStyle::CE_ItemViewItem, &background, painter, option.widget);
 
@@ -34,10 +34,10 @@ void ProgressDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     const QString text = QString::number(percent) + " %";
     painter->setPen(QColor("#2B2118"));
-    painter->drawText(track, Qt::AlignCenter, text);   // тёмный текст на светлой части
+    painter->drawText(track, Qt::AlignCenter, text);                                   
     painter->setClipRect(fill);
     painter->setPen(QColor("#FBF7EE"));
-    painter->drawText(track, Qt::AlignCenter, text);   // светлый текст на закрашенной части
+    painter->drawText(track, Qt::AlignCenter, text);                                        
     painter->restore();
 }
 

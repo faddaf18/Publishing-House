@@ -1,5 +1,6 @@
-// Каталог напечатанных изданий: остатки, карточки, обложки и заказы (часть реализации PublishingHouse)
+                                                                                                       
 #include <algorithm>
+#include <array>
 #include <utility>
 #include "Exceptions.h"
 #include "PublishingHouse.h"
@@ -7,15 +8,15 @@
 
 namespace {
 bool isPngData(const std::string& s) {
-    static const unsigned char sig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    static constexpr std::array<unsigned char, 8> signature{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     if (s.size() < 8) return false;
     for (int i = 0; i < 8; ++i)
-        if (static_cast<unsigned char>(s[i]) != sig[i]) return false;
+        if (static_cast<unsigned char>(s[i]) != signature[static_cast<std::size_t>(i)]) return false;
     return true;
 }
 }
 
-// Остатки: приход — заявки «Выдана», расход и резерв — заказы покупателей
+                                                                          
 StockInfo PublishingHouse::stockInfo(int publicationId) const {
     StockInfo info;
     for (const auto& r : printRequests_) {
@@ -44,7 +45,7 @@ bool PublishingHouse::inCatalog(int publicationId) const {
 }
 
 std::vector<int> PublishingHouse::catalogPublicationIds() const {
-    std::vector<std::pair<std::string, int>> found;   // {название в нижнем регистре, id}
+    std::vector<std::pair<std::string, int>> found;                                      
     for (const auto& p : publications_)
         if (inCatalog(p->getId())) found.emplace_back(util::toLowerUtf8(p->getTitle()), p->getId());
     std::sort(found.begin(), found.end());
@@ -58,7 +59,7 @@ CatalogItem PublishingHouse::catalogItem(int publicationId) const {
     try {
         return *catalogItems_.findById(publicationId);
     } catch (const ObjectNotFoundException&) {
-        return CatalogItem(publicationId, 20.0, 50, "");   // значения по умолчанию, пока карточку не меняли
+        return CatalogItem(publicationId, 20.0, 50, "");                                                    
     }
 }
 
@@ -104,7 +105,7 @@ CatalogOrder& PublishingHouse::createOrder(int publicationId, const std::string&
         throw PublishingException("На складе доступно только " + std::to_string(available < 0 ? 0 : available) +
                                   " экз., а в заказе " + std::to_string(quantity));
 
-    const double price = catalogItem(publicationId).getPrice();   // цена фиксируется на момент заказа
+    const double price = catalogItem(publicationId).getPrice();                                       
     auto order = std::make_shared<CatalogOrder>(catalogOrders_.nextId(), publicationId, customer, quantity,
                                                 price, today, employeeId);
     catalogOrders_.add(order);
@@ -117,7 +118,7 @@ void PublishingHouse::changeOrderStatus(int orderId, OrderStatus next) {
     if (std::find(allowed.begin(), allowed.end(), next) == allowed.end())
         throw PublishingException(std::string("Недопустимый переход статуса заказа: «") + toString(order->getStatus()) +
                                   "» → «" + toString(next) + "»");
-    order->setStatus(next);   // при отмене экземпляры автоматически возвращаются в «доступно»
+    order->setStatus(next);                                                                   
 }
 
 void PublishingHouse::removeOrder(int orderId) { catalogOrders_.removeById(orderId); }

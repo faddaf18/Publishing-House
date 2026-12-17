@@ -14,7 +14,7 @@ bool Employee::checkPassword(const std::string& password) const {
     return util::hashPassword(login_, password) == passwordHash_;
 }
 
-// Формат: id "логин" "ФИО" "должность" "хеш"
+                                             
 std::ostream& operator<<(std::ostream& os, const Employee& e) {
     return os << e.id_ << ' ' << std::quoted(e.login_) << ' ' << std::quoted(e.fullName_) << ' '
               << std::quoted(e.position_) << ' ' << std::quoted(e.passwordHash_);

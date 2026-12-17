@@ -3,7 +3,7 @@
 #include <istream>
 #include <ostream>
 
-// Формат: publicationId цена порог "аннотация" (обложка хранится отдельным PNG-файлом)
+                                                                                       
 std::ostream& operator<<(std::ostream& os, const CatalogItem& c) {
     return os << c.publicationId_ << ' ' << c.price_ << ' ' << c.minStock_ << ' ' << std::quoted(c.annotation_);
 }

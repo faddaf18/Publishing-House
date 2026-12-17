@@ -1,6 +1,7 @@
-// Авторы (изменение и удаление), справочник жанров, сотрудники и регистрация,
-// подписи договоров и текстовый отчёт (часть реализации PublishingHouse)
+                                                                              
+                                                                         
 #include <algorithm>
+#include <array>
 #include <sstream>
 #include <utility>
 #include "EBook.h"
@@ -9,11 +10,11 @@
 #include "PublishingHouse.h"
 #include "Utils.h"
 
-// ---------------- авторы ----------------
+                                           
 
 void PublishingHouse::updateAuthor(int id, const Author& data) {
     auto author = authors_.findById(id);
-    Author updated = *author;                 // правим копию: при ошибке автор не изменится
+    Author updated = *author;                                                               
     updated.setName(data.getLastName(), data.getFirstName(), data.getMiddleName());
     updated.setContacts(data.getEmail(), data.getPhone());
     *author = updated;
@@ -31,16 +32,16 @@ void PublishingHouse::removeAuthor(int id) {
     authors_.findById(id);
     std::vector<int> pubIds;
     for (const auto& p : publications_) if (p->getAuthorId() == id) pubIds.push_back(p->getId());
-    for (int pid : pubIds) removePublication(pid);   // вместе с договорами и заявками на эти издания
+    for (int pid : pubIds) removePublication(pid);                                                   
     authors_.removeById(id);
 }
 
-// ---------------- справочник жанров ----------------
+                                                      
 
 namespace {
-const char* const kDefaultGenres[] = {"Роман", "Проза", "Детектив", "Фантастика", "Поэзия",
-                                      "Детская литература", "Научно-популярная", "История",
-                                      "Учебник"};
+const std::array<const char*, 9> kDefaultGenres{"Роман", "Проза", "Детектив", "Фантастика", "Поэзия",
+                                                   "Детская литература", "Научно-популярная", "История",
+                                                   "Учебник"};
 }
 
 bool PublishingHouse::genreExists(const std::string& name) const {
@@ -69,7 +70,7 @@ void PublishingHouse::renameGenre(int id, const std::string& newName) {
     if (util::toLowerUtf8(oldName) != util::toLowerUtf8(newName) && genreExists(newName))
         throw PublishingException("Жанр «" + newName + "» уже есть в справочнике");
     genre->setName(newName);
-    for (const auto& p : publications_)   // издания этого жанра получают новое название
+    for (const auto& p : publications_)                                                 
         if (p->getGenre() == oldName) p->setGenre(newName);
 }
 
@@ -82,7 +83,7 @@ void PublishingHouse::removeGenre(int id) {
     genres_.removeById(id);
 }
 
-// ---------------- сотрудники ----------------
+                                               
 
 EmployeePtr PublishingHouse::authenticate(const std::string& login, const std::string& password) const {
     const std::string low = util::toLowerUtf8(login);
@@ -161,16 +162,16 @@ void PublishingHouse::assignEmployeePosition(int employeeId, const std::string& 
 
 void PublishingHouse::ensureReferenceData() {
     struct Def { const char* login; const char* name; const char* position; const char* password; };
-    static const Def defaults[] = {
+    static const std::array<Def, 3> defaults{{
         {"ivanova", "Иванова Мария Сергеевна", "Гость", "1111"},
         {"petrov", "Петров Игорь Олегович", "Менеджер по договорам", "2222"},
-        {"sidorova", "Сидорова Анна Павловна", "Редактор", "3333"}};
-    for (const Def& d : defaults)   // демонстрационные учётные записи есть всегда
+        {"sidorova", "Сидорова Анна Павловна", "Редактор", "3333"}}};
+    for (const Def& d : defaults)                                                 
         if (employeeIdByLogin(d.login) == 0)
             employees_.add(std::make_shared<Employee>(employees_.nextId(), d.login, d.name,
                 d.position,
                 util::hashPassword(d.login, d.password)));
-    // Миграция устаревших ролей в актуальную модель.
+                                                     
     for (const auto& employee : employees_) {
         if (employee->getLogin() == "ivanova" && employee->getPosition() == "Старший редактор")
             employee->setPosition("Гость");
@@ -184,7 +185,7 @@ void PublishingHouse::ensureReferenceData() {
                                                   "Главный администратор", util::hashPassword("admin", "admin123")));
     if (genres_.size() == 0)
         for (const char* g : kDefaultGenres) genres_.add(std::make_shared<Genre>(genres_.nextId(), g));
-    for (const auto& p : publications_)   // жанры из старых данных тоже попадают в справочник
+    for (const auto& p : publications_)                                                       
         if (!genreExists(p->getGenre()))
             genres_.add(std::make_shared<Genre>(genres_.nextId(), p->getGenre()));
     if (printShops_.size() == 0) {
@@ -197,14 +198,14 @@ void PublishingHouse::ensureReferenceData() {
     }
 }
 
-// ---------------- подписи и текстовый отчёт ----------------
+                                                              
 
 namespace {
 bool isPng(const std::string& s) {
-    static const unsigned char sig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    static constexpr std::array<unsigned char, 8> signature{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     if (s.size() < 8) return false;
     for (int i = 0; i < 8; ++i)
-        if (static_cast<unsigned char>(s[i]) != sig[i]) return false;
+        if (static_cast<unsigned char>(s[i]) != signature[static_cast<std::size_t>(i)]) return false;
     return true;
 }
 }

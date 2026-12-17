@@ -11,10 +11,10 @@ class AuthorDialog : public QDialog {
     QLineEdit* middleNameEdit_;
     QLineEdit* emailEdit_;
     QLineEdit* phoneEdit_;
-    void validate();   // бросает InvalidInputException
+    void validate();                                   
 public:
-    // existing != nullptr — режим изменения: поля заполняются данными автора
+                                                                             
     explicit AuthorDialog(QWidget* parent = nullptr, const Author* existing = nullptr);
-    Author getAuthor() const;   // id = 0, настоящий id выдаёт PublishingHouse
+    Author getAuthor() const;                                                 
     void accept() override;
 };

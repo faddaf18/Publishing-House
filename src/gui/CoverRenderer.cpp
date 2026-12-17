@@ -16,12 +16,12 @@ QPixmap CoverRenderer::render(const QString& title, const QString& author, const
 
     QImage image;
     if (!png.empty() && image.loadFromData(reinterpret_cast<const uchar*>(png.data()), static_cast<int>(png.size()), "PNG")) {
-        // своя обложка: вписывается в рамку с сохранением пропорций
+                                                                    
         pixmap.fill(QColor("#EFE6D3"));
         const QImage scaled = image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
         painter.drawImage((size.width() - scaled.width()) / 2, (size.height() - scaled.height()) / 2, scaled);
     } else {
-        // заставка: бордовый фон, золотая рамка, название и автор
+                                                                  
         QLinearGradient gradient(0, 0, 0, size.height());
         gradient.setColorAt(0.0, QColor("#8F2633"));
         gradient.setColorAt(1.0, QColor("#4E1119"));
@@ -55,6 +55,6 @@ QPixmap CoverRenderer::render(const QString& title, const QString& author, const
     painter.setPen(QPen(QColor("#D9CBB3"), 1));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(QRectF(0.5, 0.5, size.width() - 1.0, size.height() - 1.0));
-    painter.end();   // кисть закрывается до возврата картинки
+    painter.end();                                            
     return pixmap;
 }

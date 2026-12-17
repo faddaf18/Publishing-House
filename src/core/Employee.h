@@ -3,13 +3,13 @@
 #include <memory>
 #include <string>
 
-// Сотрудник издательства: входит в программу по логину и паролю
+                                                                
 class Employee {
     int id_ = 0;
     std::string login_;
     std::string fullName_;
     std::string position_;
-    std::string passwordHash_;   // хеш «логин:пароль», сам пароль не хранится
+    std::string passwordHash_;                                                
 public:
     Employee() = default;
     Employee(int id, std::string login, std::string fullName, std::string position,

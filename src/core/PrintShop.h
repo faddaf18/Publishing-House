@@ -3,12 +3,12 @@
 #include <memory>
 #include <string>
 
-// Типография: место, где печатаются тиражи
+                                           
 class PrintShop {
     int id_ = 0;
     std::string name_, city_, address_;
-    double pricePerPage_ = 0;   // BYN за одну напечатанную страницу
-    double setupFee_ = 0;       // BYN за приладку и подготовку заказа
+    double pricePerPage_ = 0;                                       
+    double setupFee_ = 0;                                             
 public:
     PrintShop() = default;
     PrintShop(int id, std::string name, std::string city, std::string address, double pricePerPage,

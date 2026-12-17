@@ -24,7 +24,7 @@ double PrintRequest::estimate(const PrintShop& shop) const {
     return calcPrintEstimate(shop, copies_, pagesPerCopy_, binding_, priority_, extraCosts_);
 }
 
-// Затрачено: приладка (когда печать началась) + напечатанные страницы + переплёт (с его начала)
+                                                                                                
 double PrintRequest::spent(const PrintShop& shop) const {
     const bool bindingStarted = status_ == PrintStatus::Binding || status_ == PrintStatus::Ready ||
                                 status_ == PrintStatus::Delivered;
@@ -37,8 +37,8 @@ double PrintRequest::spent(const PrintShop& shop) const {
     return sum + extraCosts_;
 }
 
-// Формат: id publicationId shopId employeeId copies pagesPerCopy binding priority status printed extra
-//         "создана" "плановая дата" "примечание"
+                                                                                                       
+                                                 
 std::ostream& operator<<(std::ostream& os, const PrintRequest& r) {
     return os << r.id_ << ' ' << r.publicationId_ << ' ' << r.shopId_ << ' ' << r.employeeId_ << ' '
               << r.copies_ << ' ' << r.pagesPerCopy_ << ' ' << static_cast<int>(r.binding_) << ' '

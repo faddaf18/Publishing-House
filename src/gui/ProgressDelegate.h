@@ -1,5 +1,5 @@
 #pragma once
-// Рисует в ячейке полосу прогресса; процент берётся из роли Qt::UserRole + 1
+                                                                             
 #include <QStyledItemDelegate>
 
 class ProgressDelegate : public QStyledItemDelegate {

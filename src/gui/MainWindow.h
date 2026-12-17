@@ -30,12 +30,12 @@ class CatalogOrderTableModel;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
-    // Порядок важен: сначала данные, потом модели, которые на них ссылаются
+                                                                            
     std::unique_ptr<PublishingHouse> house_;
     std::unique_ptr<FileStorage> storage_;
-    EmployeePtr employee_;      // вошедший сотрудник; nullptr — гость (только просмотр)
-    bool dirty_ = false;        // есть несохранённые изменения
-    bool loadFailed_ = false;   // при запуске файлы данных оказались повреждены
+    EmployeePtr employee_;                                                              
+    bool dirty_ = false;                                       
+    bool loadFailed_ = false;                                                   
 
     AuthorTableModel* authorModel_;
     PublicationTableModel* publicationModel_;
@@ -59,7 +59,7 @@ class MainWindow : public QMainWindow {
     QTextBrowser* statsView_;
     QTableWidget* staffTable_ = nullptr;
     QTableWidget* submissionsTable_ = nullptr;
-    QListWidget* catalogList_;          // каталог: карточки с обложками
+    QListWidget* catalogList_;                                          
     QLabel* catalogCoverLabel_;
     QLabel* catalogInfoLabel_;
     QTableView* catalogOrderView_;
@@ -81,7 +81,7 @@ class MainWindow : public QMainWindow {
     QLabel* myInfoLabel_;
     QLabel* userLabel_;
 
-    QList<QWidget*> editOnlyWidgets_;   // элементы, недоступные гостю
+    QList<QWidget*> editOnlyWidgets_;                                 
     QAction* saveAct_;
     QAction* samplesAct_;
 
@@ -94,21 +94,21 @@ class MainWindow : public QMainWindow {
     void updateMyInfo();
     void refreshStats();
 
-    void refreshAll();      // обновить все таблицы и сбросить поиск
-    void refreshGenres();   // список жанров для фильтра изданий
-    void applyFilters();    // показать издания с учётом поиска и жанра
-    void applyPrintFilters();   // показать заявки с учётом поиска и статуса
+    void refreshAll();                                              
+    void refreshGenres();                                       
+    void applyFilters();                                               
+    void applyPrintFilters();                                               
     void sortPublicationsFromUi();
     void sortContractsFromUi();
     void sortPrintFromUi();
 
-    static int selectedId(QTableView* view);   // id записи выбранной строки или -1
-    int currentContractId() const;             // договор, выбранный на текущей вкладке
+    static int selectedId(QTableView* view);                                       
+    int currentContractId() const;                                                     
     void showError(const PublishingException& e);
 
     void markDirty();
-    bool saveData();    // записать данные и состояние окна; false при ошибке
-    bool maybeSave();   // спросить «Сохранить?»; false, если пользователь нажал «Отмена»
+    bool saveData();                                                         
+    bool maybeSave();                                                                    
     void saveUiState();
     void restoreUiState();
 
@@ -116,7 +116,7 @@ class MainWindow : public QMainWindow {
                    const QString& defaultName, const QString& title);
     void exportCsv(QTableView* view, const QString& defaultName);
 
-    // действия (id — идентификатор записи)
+                                           
     void addAuthor();
     void editAuthor(int id);
     void deleteAuthor(int id);
@@ -142,7 +142,7 @@ class MainWindow : public QMainWindow {
     void deletePrintRequest(int id);
     void openTracking(int id);
     void savePrintOrderPdf(int id);
-    // каталог напечатанных изданий
+                                   
     void refreshCatalog();
     void showCatalogDetails(int publicationId);
     int selectedCatalogId() const;
@@ -164,6 +164,6 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
-    bool login();               // окно входа; false, если пользователь выбрал «Выход»
-    void showNotifications();   // что требует внимания: просрочки, истекающие договоры, подписи
+    bool login();                                                                     
+    void showNotifications();                                                                   
 };

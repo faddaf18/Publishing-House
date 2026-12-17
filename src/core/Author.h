@@ -6,9 +6,9 @@
 
 class Author {
     int id_ = 0;
-    std::string lastName_;     // фамилия
-    std::string firstName_;    // имя
-    std::string middleName_;   // отчество (может быть пустым)
+    std::string lastName_;               
+    std::string firstName_;          
+    std::string middleName_;                                  
     std::string email_;
     std::string phone_;
 public:
@@ -20,7 +20,7 @@ public:
     const std::string& getLastName() const { return lastName_; }
     const std::string& getFirstName() const { return firstName_; }
     const std::string& getMiddleName() const { return middleName_; }
-    std::string getFullName() const;   // «Фамилия Имя Отчество»
+    std::string getFullName() const;                            
     const std::string& getEmail() const { return email_; }
     const std::string& getPhone() const { return phone_; }
 

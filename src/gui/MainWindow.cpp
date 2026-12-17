@@ -1,3 +1,4 @@
+#include <utility>
 #include "MainWindow.h"
 #include <QAction>
 #include <QCloseEvent>
@@ -84,14 +85,14 @@ struct SortItem {
     int key;
 };
 
-// Заполняет пару списков: «по чему сортировать» и «в каком порядке»
+                                                                    
 void fillSortBoxes(QComboBox* keyBox, QComboBox* orderBox, std::initializer_list<SortItem> items) {
     for (const SortItem& it : items) keyBox->addItem(QString::fromUtf8(it.title), it.key);
     orderBox->addItem("По возрастанию");
     orderBox->addItem("По убыванию");
 }
 
-// Крупная заметная кнопка добавления (сверху вкладки); цвет задаёт тема
+                                                                        
 QPushButton* makeAddButton(const QString& text) {
     auto* button = new QPushButton(text);
     button->setMinimumHeight(36);
@@ -99,9 +100,9 @@ QPushButton* makeAddButton(const QString& text) {
     return button;
 }
 
-// Демонстрационные DOCX встраиваются в приложение как Qt-ресурсы.
-// При первом запуске они извлекаются в пользовательскую папку данных.
-// Это устраняет зависимость от расположения папок сборки.
+                                                                  
+                                                                      
+                                                          
 QString ensureSampleTextsAvailable() {
     const QString appDataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     const QString sampleDir = QDir(appDataDir).filePath("sample_texts");
@@ -144,7 +145,7 @@ MainWindow::MainWindow(QWidget* parent)
     buildUi();
     restoreUiState();
 
-    // Сохранённые данные подгружаются при запуске, а при первом запуске показываются примеры
+                                                                                             
     if (storage_->hasData()) {
         try {
             house_->loadAll(*storage_);
@@ -160,10 +161,10 @@ MainWindow::MainWindow(QWidget* parent)
     } else {
         house_->loadSampleData();
         try {
-            storage_->loadEmployees(*house_);   // сотрудники, зарегистрированные до первого сохранения
+            storage_->loadEmployees(*house_);                                                          
         } catch (const PublishingException&) {}
     }
-    // Для каждого издания назначаем демонстрационный DOCX, если у него ещё нет собственного текста.
+                                                                                                    
     const QString sampleDir = ensureSampleTextsAvailable();
     QSettings textSettings;
     const auto publications = house_->publications().getAll();
@@ -183,7 +184,7 @@ MainWindow::MainWindow(QWidget* parent)
 
 MainWindow::~MainWindow() = default;
 
-// ======================= интерфейс =======================
+                                                            
 
 QTableView* MainWindow::createView(QAbstractItemModel* model, int stretchColumn) {
     auto* view = new QTableView;
@@ -200,7 +201,7 @@ QTableView* MainWindow::createView(QAbstractItemModel* model, int stretchColumn)
     return view;
 }
 
-// Кнопка в каждой строке таблицы; action получает id записи этой строки
+                                                                        
 void MainWindow::addRowButton(QTableView* view, int column, const QString& text,
                               std::function<void(int)> action) {
     auto* delegate = new ButtonDelegate(text, view);
@@ -208,7 +209,7 @@ void MainWindow::addRowButton(QTableView* view, int column, const QString& text,
     connect(delegate, &ButtonDelegate::clicked, this, [this, view, action](const QModelIndex& index) {
         const int id =
             view->model()->data(view->model()->index(index.row(), 0), Qt::UserRole).toInt();
-        // действие выполняется после обработки щелчка: оно может обновить саму таблицу
+                                                                                       
         QTimer::singleShot(0, this, [action, id] { action(id); });
     });
 }
@@ -216,7 +217,7 @@ void MainWindow::addRowButton(QTableView* view, int column, const QString& text,
 void MainWindow::buildUi() {
     resize(1280, 720);
 
-    // --- меню ---
+                   
     saveAct_ = new QAction("Сохранить", this);
     saveAct_->setShortcut(QKeySequence::Save);
     connect(saveAct_, &QAction::triggered, this, [this] { saveData(); });
@@ -235,7 +236,7 @@ void MainWindow::buildUi() {
 
     tabs_ = new QTabWidget;
 
-    // --- вкладка «Авторы»: кнопка добавления сверху, в строке «Удалить» слева и «Изменить» справа ---
+                                                                                                       
     authorView_ = createView(authorModel_, AuthorTableModel::ColEmail);
     addRowButton(authorView_, AuthorTableModel::ColDelete, "Удалить", [this](int id) { deleteAuthor(id); });
     addRowButton(authorView_, AuthorTableModel::ColEdit, "Изменить", [this](int id) { editAuthor(id); });
@@ -264,7 +265,7 @@ void MainWindow::buildUi() {
     authorLayout->addWidget(authorView_);
     tabs_->addTab(authorTab, "Авторы");
 
-    // --- вкладка «Издания» ---
+                                
     publicationView_ = createView(publicationModel_, PublicationTableModel::ColTitle);
     addRowButton(publicationView_, PublicationTableModel::ColDelete, "Удалить",
                  [this](int id) { deletePublication(id); });
@@ -295,7 +296,7 @@ void MainWindow::buildUi() {
             [this](int) { applyFilters(); });
     auto onPubSort = [this](int) {
         sortPublicationsFromUi();
-        applyFilters();   // порядок сохраняется и при включённом поиске/фильтре
+        applyFilters();                                                         
     };
     connect(pubSortBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, onPubSort);
     connect(pubOrderBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, onPubSort);
@@ -322,7 +323,7 @@ void MainWindow::buildUi() {
     pubLayout->addWidget(publicationView_);
     tabs_->addTab(pubTab, "Издания");
 
-    // --- вкладка «Договоры» ---
+                                 
     contractView_ = createView(contractModel_, ContractTableModel::ColPublication);
     addRowButton(contractView_, contractModel_->columnOf(ContractTableModel::ColDelete), "Удалить",
                  [this](int id) { deleteContract(id); });
@@ -383,7 +384,7 @@ void MainWindow::buildUi() {
     contractLayout->addLayout(contractBottom);
     tabs_->addTab(contractTab, "Договоры");
 
-    // --- вкладка «Мои договоры»: с кем заключил договоры вошедший сотрудник ---
+                                                                                 
     myContractView_ = createView(myContractModel_, ContractTableModel::ColPublication);
     myInfoLabel_ = new QLabel;
     myInfoLabel_->setWordWrap(true);
@@ -403,7 +404,7 @@ void MainWindow::buildUi() {
     myLayout->addLayout(myBottom);
     tabs_->addTab(myTab_, "Мои договоры");
 
-    // --- вкладка «Заявки на печать» ---
+                                         
     printView_ = createView(printModel_, PrintRequestTableModel::ColPublication);
     printView_->setItemDelegateForColumn(PrintRequestTableModel::ColProgress, new ProgressDelegate(printView_));
     addRowButton(printView_, PrintRequestTableModel::ColDelete, "Удалить", [this](int id) { deletePrintRequest(id); });
@@ -474,7 +475,7 @@ void MainWindow::buildUi() {
     printLayout->addLayout(printBottom);
     tabs_->addTab(printTab, "Заявки на печать");
 
-    // --- вкладка «Каталог»: напечатанные издания, обложки, остатки и заказы ---
+                                                                                 
     catalogOrderView_ = createView(catalogOrderModel_, CatalogOrderTableModel::ColCustomer);
     addRowButton(catalogOrderView_, CatalogOrderTableModel::ColDelete, "Удалить",
                  [this](int id) { deleteCatalogOrder(id); });
@@ -568,7 +569,7 @@ void MainWindow::buildUi() {
     catalogLayout->addWidget(splitter);
     tabs_->addTab(catalogTab, "Каталог");
 
-    // --- вкладка «Типографии» ---
+                                   
     shopView_ = createView(shopModel_, PrintShopTableModel::ColAddress);
     addRowButton(shopView_, PrintShopTableModel::ColDelete, "Удалить", [this](int id) { deleteShop(id); });
     addRowButton(shopView_, PrintShopTableModel::ColEdit, "Изменить", [this](int id) { editShop(id); });
@@ -588,7 +589,7 @@ void MainWindow::buildUi() {
     shopLayout->addWidget(shopView_);
     tabs_->addTab(shopTab, "Типографии");
 
-    // --- вкладка «Жанры» ---
+                              
     genreView_ = createView(genreModel_, GenreTableModel::ColName);
     addRowButton(genreView_, GenreTableModel::ColDelete, "Удалить", [this](int id) { deleteGenre(id); });
     addRowButton(genreView_, GenreTableModel::ColEdit, "Изменить", [this](int id) { editGenre(id); });
@@ -608,12 +609,12 @@ void MainWindow::buildUi() {
     genreLayout->addWidget(genreView_);
     tabs_->addTab(genreTab, "Жанры");
 
-    // --- вкладка «Статистика» ---
+                                   
     statsView_ = new QTextBrowser;
     tabs_->addTab(statsView_, "Статистика");
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int) { refreshStats(); });
 
-    // --- предложения текстов от гостей и очередь редакции ---
+                                                               
     auto* proposalTab = new QWidget;
     auto* proposalLayout = new QVBoxLayout(proposalTab);
     auto* proposalInfo = new QLabel("Предложите произведение на рассмотрение редакции. Принимаются только файлы DOCX.");
@@ -657,7 +658,7 @@ void MainWindow::buildUi() {
         st.setValue("status", "На рассмотрении");
         st.endArray();
 
-        // Немедленно обновляем редакторскую очередь, если она уже создана.
+                                                                           
         if (submissionsTable_) {
             QSettings readSettings;
             const int count = readSettings.beginReadArray("editorialSubmissions");
@@ -690,10 +691,10 @@ void MainWindow::buildUi() {
     submissionsTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     submissionsTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     submissionsTable_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
-    submissionsTable_->setColumnWidth(0, 280); // ФИО автора
-    submissionsTable_->setColumnWidth(1, 340); // Название произведения
-    submissionsTable_->setColumnWidth(2, 105); // Дата
-    submissionsTable_->setColumnWidth(3, 115); // Статус
+    submissionsTable_->setColumnWidth(0, 280);              
+    submissionsTable_->setColumnWidth(1, 340);                         
+    submissionsTable_->setColumnWidth(2, 105);        
+    submissionsTable_->setColumnWidth(3, 115);          
     submissionsTable_->horizontalHeader()->setStretchLastSection(false);
     submissionsTable_->setContextMenuPolicy(Qt::CustomContextMenu);
     auto refreshSubmissions = [this] {
@@ -750,12 +751,12 @@ void MainWindow::buildUi() {
                     rows[idx].phone.toStdString()));
                 const int authorId = house_->authors().getAll().back()->getId();
 
-                // Новый пользовательский жанр добавляется в общий справочник только после одобрения.
+                                                                                                     
                 if (!house_->genreExists(rows[idx].genre.toStdString()))
                     house_->addGenre(rows[idx].genre.toStdString());
 
-                // Год фиксируется при отправке заявки; стоимость и срок остаются неизвестными,
-                // пока редакция/ответственный сотрудник не заполнит параметры издания.
+                                                                                               
+                                                                                       
                 house_->addPublication(std::make_shared<PrintBook>(
                     0, rows[idx].title.toStdString(), rows[idx].genre.toStdString(),
                     rows[idx].year, authorId, 0, CoverType::Soft, 0));
@@ -798,7 +799,7 @@ void MainWindow::buildUi() {
     reviewLayout->addWidget(new QLabel("Для просмотра и обработки заявки нажмите по ней правой кнопкой мыши."));
     reviewLayout->addWidget(submissionsTable_);
 
-    // Кнопка снизу слева: убрать из очереди все заявки со статусом «Отклонено редактором».
+                                                                                           
     auto* deleteRejectedBtn = new QPushButton("Удалить все отклонённые");
     deleteRejectedBtn->setObjectName("deleteRejectedBtn");
     editOnlyWidgets_ << deleteRejectedBtn;
@@ -830,8 +831,8 @@ void MainWindow::buildUi() {
             QMessageBox::Yes)
             return;
 
-        // Файл заявки удаляем, только если на него не ссылается ни одно издание
-        // (заявку могли одобрить, а затем отклонить).
+                                                                                
+                                                      
         st.beginGroup("publicationText");
         QSet<QString> usedFiles;
         for (const QString& key : st.childKeys()) usedFiles.insert(st.value(key).toString());
@@ -855,7 +856,7 @@ void MainWindow::buildUi() {
     reviewLayout->addLayout(reviewBottom);
     tabs_->addTab(reviewTab,"Редакторская очередь");
 
-    // --- отдельная панель главного администратора: назначение ролей ---
+                                                                         
     auto* staffTab = new QWidget; auto* staffLayout = new QVBoxLayout(staffTab);
     staffTable_ = new QTableWidget(0, 3);
     staffTable_->setHorizontalHeaderLabels({"ФИО", "Логин", "Должность"});
@@ -896,7 +897,7 @@ void MainWindow::buildUi() {
     staffLayout->addWidget(new QLabel("Новые аккаунты регистрируются без должности. Только главный администратор может назначить или изменить роль."));
     staffLayout->addWidget(staffTable_); staffLayout->addWidget(assignRoleBtn); tabs_->addTab(staffTab,"Администрирование");
 
-    // Красные кнопки переключают список подпунктов во второй строке вкладок.
+                                                                             
     auto makeNavigationButton = [this](const QString& title, const QStringList& names) {
         auto* button = new QPushButton(title);
         button->setObjectName("navigationButton");
@@ -926,7 +927,7 @@ void MainWindow::buildUi() {
     navigationLayout->addWidget(makeNavigationButton("Каталог", {"Каталог"}));
     navigationLayout->addStretch();
 
-    // Контекстные меню заменяют отдельные кнопки действий в строках таблиц.
+                                                                            
     auto installContextMenu = [this](QTableView* view, std::function<void(int)> edit, std::function<void(int)> remove) {
         view->setContextMenuPolicy(Qt::CustomContextMenu);
         connect(view,&QWidget::customContextMenuRequested,this,[this,view,edit,remove](const QPoint& pos){ QModelIndex idx=view->indexAt(pos); if(!idx.isValid())return; view->selectRow(idx.row()); int id=view->model()->data(view->model()->index(idx.row(),0),Qt::UserRole).toInt(); QMenu menu(this); const QString role = employee_ ? QString::fromStdString(employee_->getPosition()) : QString("Гость");
@@ -973,7 +974,7 @@ void MainWindow::buildUi() {
     printView_->setColumnHidden(PrintRequestTableModel::ColDelete,true); printView_->setColumnHidden(PrintRequestTableModel::ColEdit,true);
     catalogOrderView_->setColumnHidden(CatalogOrderTableModel::ColDelete,true);
 
-    // --- шапка: название издательства и текущий пользователь ---
+                                                                  
     auto* header = new QFrame;
     header->setObjectName("header");
     auto* headerLayout = new QHBoxLayout(header);
@@ -1019,12 +1020,12 @@ void MainWindow::applyPermissions() {
     const bool staff = !guest && !role.isEmpty();
     const bool catalogEditor = admin || designer;
 
-    // По умолчанию скрываем все операции редактирования, затем открываем только нужные роли.
+                                                                                             
     for (QWidget* w : editOnlyWidgets_) w->setVisible(false);
     saveAct_->setVisible(staff); saveAct_->setEnabled(staff);
     samplesAct_->setVisible(admin); samplesAct_->setEnabled(admin);
 
-    // Каталог полностью редактирует только дизайнер и главный администратор.
+                                                                             
     for (QWidget* w : findChildren<QWidget*>()) {
         if (w->objectName() == "catalogEditControl") w->setVisible(catalogEditor);
     }
@@ -1051,7 +1052,7 @@ void MainWindow::applyPermissions() {
     hideTab("Статистика", !guest);
     hideTab("Предложить текст", guest);
 
-    // Редактор: авторы доступны только для просмотра, издания можно изменять.
+                                                                              
     const QList<QPair<QString, bool>> visibility = {
         {"addAuthorBtn", admin}, {"addPubBtn", admin},
         {"signBtn", admin || manager}, {"statusBtn", admin},
@@ -1113,7 +1114,7 @@ void MainWindow::updateMyInfo() {
         return;
     }
     const auto contracts = house_->contractsOfEmployee(employee_->getId());
-    std::vector<std::string> partners;   // контрагенты: авторы, с которыми заключены договоры
+    std::vector<std::string> partners;                                                        
     for (const auto& c : contracts) {
         const std::string name = c->getAuthor()->getFullName();
         if (std::find(partners.begin(), partners.end(), name) == partners.end()) partners.push_back(name);
@@ -1136,7 +1137,7 @@ void MainWindow::refreshStats() {
     statsView_->setHtml(QString::fromStdString(house_->buildStatisticsHtml(util::todayIso())));
 }
 
-// ======================= вход и состояние =======================
+                                                                   
 
 bool MainWindow::login() {
     QSettings settings;
@@ -1149,7 +1150,7 @@ bool MainWindow::login() {
     applyPermissions();
     refreshAll();
 
-    const int tab = settings.value("tab", 0).toInt();   // вернуться на последнюю вкладку
+    const int tab = settings.value("tab", 0).toInt();                                    
     if (tab >= 0 && tab < tabs_->count() && tabs_->isTabVisible(tab)) tabs_->setCurrentIndex(tab);
     statusBar()->showMessage(employee_ && employee_->getPosition() == "Гость" ? "Вы вошли как обычный пользователь" : "Вы вошли в систему");
     return true;
@@ -1188,7 +1189,7 @@ bool MainWindow::saveData() {
     return true;
 }
 
-// Вопрос «Сохранить изменения?» перед выходом, сменой пользователя и заменой данных
+                                                                                    
 bool MainWindow::maybeSave() {
     if (!dirty_) return true;
     QString text = "В данных есть несохранённые изменения. Сохранить их?";
@@ -1201,10 +1202,10 @@ bool MainWindow::maybeSave() {
     box.setDefaultButton(saveButton);
     box.exec();
     if (box.clickedButton() == saveButton) return saveData();
-    return box.clickedButton() != cancelButton;   // «Не сохранять» — выходим без записи, «Отмена» — остаёмся
+    return box.clickedButton() != cancelButton;                                                              
 }
 
-// Положение окна, вкладка и выбранная сортировка запоминаются между запусками
+                                                                              
 void MainWindow::saveUiState() {
     QSettings settings;
     settings.setValue("geometry", saveGeometry());
@@ -1247,7 +1248,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     event->accept();
 }
 
-// ======================= обновление таблиц =======================
+                                                                    
 
 int MainWindow::selectedId(QTableView* view) {
     const QModelIndex idx = view->currentIndex();
@@ -1285,7 +1286,7 @@ void MainWindow::refreshAll() {
         const int index = publicationTextChoice_->findData(previous);
         if (index >= 0) publicationTextChoice_->setCurrentIndex(index);
     }
-    // сбрасываем поиск (без лишних сигналов), выбранная сортировка и фильтр статуса остаются
+                                                                                             
     for (QLineEdit* edit : {authorSearchEdit_, searchEdit_, printSearchEdit_}) {
         const bool wasBlocked = edit->blockSignals(true);
         edit->clear();
@@ -1322,7 +1323,7 @@ void MainWindow::sortPrintFromUi() {
                               printOrderBox_->currentIndex() == 0);
 }
 
-// Поиск по названию и фильтр по жанру работают вместе
+                                                      
 void MainWindow::applyFilters() {
     const QString text = searchEdit_->text().trimmed();
     const bool byGenre = genreBox_->currentIndex() > 0;
@@ -1341,7 +1342,7 @@ void MainWindow::applyFilters() {
     publicationModel_->showOnly(list);
 }
 
-// Заявки: поиск по названию издания и фильтр по статусу
+                                                        
 void MainWindow::applyPrintFilters() {
     const std::string needle = util::toLowerUtf8(printSearchEdit_->text().trimmed().toStdString());
     const int status = printStatusBox_->currentData().toInt();
@@ -1358,7 +1359,7 @@ void MainWindow::applyPrintFilters() {
     printModel_->showOnly(list);
 }
 
-// ======================= PDF и CSV =======================
+                                                            
 
 bool MainWindow::exportPdf(const QString& html, const QMap<QString, QByteArray>& images,
                            const QString& defaultName, const QString& title) {
@@ -1380,7 +1381,7 @@ bool MainWindow::exportPdf(const QString& html, const QMap<QString, QByteArray>&
     return true;
 }
 
-// Таблица в CSV (разделитель «;», кодировка UTF-8 с BOM — открывается в Excel)
+                                                                               
 void MainWindow::exportCsv(QTableView* view, const QString& defaultName) {
     QAbstractItemModel* model = view->model();
     QList<int> columns;
@@ -1388,7 +1389,7 @@ void MainWindow::exportCsv(QTableView* view, const QString& defaultName) {
     for (int c = 0; c < model->columnCount(); ++c) {
         if (view->isColumnHidden(c)) continue;
         const QString h = model->headerData(c, Qt::Horizontal).toString();
-        if (h.isEmpty()) continue;   // столбцы с кнопками
+        if (h.isEmpty()) continue;                        
         columns << c;
         headers << h;
     }
@@ -1418,7 +1419,7 @@ void MainWindow::exportCsv(QTableView* view, const QString& defaultName) {
     statusBar()->showMessage(QString("Таблица сохранена: %1 (строк: %2)").arg(path).arg(model->rowCount()));
 }
 
-// ======================= авторы =======================
+                                                         
 
 void MainWindow::addAuthor() {
     AuthorDialog dialog(this);
@@ -1465,7 +1466,7 @@ void MainWindow::deleteAuthor(int id) {
     }
 }
 
-// ======================= издания =======================
+                                                          
 
 void MainWindow::addPublication() {
     if (house_->authors().size() == 0) {
@@ -1518,7 +1519,7 @@ void MainWindow::deletePublication(int id) {
     }
 }
 
-// ======================= договоры =======================
+                                                           
 
 void MainWindow::signContract() {
     if (!employee_) return;
@@ -1615,7 +1616,7 @@ void MainWindow::calculateRoyalty() {
     }
 }
 
-// Отчёт по выбранному договору сохраняется в текстовый файл (доступно и гостю)
+                                                                               
 void MainWindow::saveReport() {
     const int id = currentContractId();
     if (id < 0) {
@@ -1635,11 +1636,11 @@ void MainWindow::saveReport() {
         if (path.isEmpty()) return;
 
         QByteArray data = QByteArray::fromStdString(report);
-        data.replace("\n", "\r\n");   // чтобы текст одинаково открывался в «Блокноте»
+        data.replace("\n", "\r\n");                                                   
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
             throw PublishingException("Не удалось создать файл: " + path.toStdString());
-        file.write("\xEF\xBB\xBF");   // признак UTF-8 для корректной кириллицы
+        file.write("\xEF\xBB\xBF");                                            
         file.write(data);
         file.close();
         statusBar()->showMessage("Отчёт сохранён: " + path);
@@ -1648,7 +1649,7 @@ void MainWindow::saveReport() {
     }
 }
 
-// Печатная форма договора: текст договора и подписи сторон в PDF
+                                                                 
 void MainWindow::saveContractPdf() {
     const int id = currentContractId();
     if (id < 0) {
@@ -1661,7 +1662,7 @@ void MainWindow::saveContractPdf() {
             employee_ ? employee_->getFullName() + ", " + employee_->getPosition() : std::string("гость");
         const QString html = QString::fromStdString(house_->buildContractHtml(id, util::todayIso(), preparedBy));
 
-        QMap<QString, QByteArray> images;   // подписи вставляются в документ как рисунки
+        QMap<QString, QByteArray> images;                                                
         if (contract->hasAuthorSignature())
             images["sig_author"] = QByteArray::fromStdString(contract->getAuthorSignature());
         if (contract->hasEmployeeSignature())
@@ -1673,7 +1674,7 @@ void MainWindow::saveContractPdf() {
     }
 }
 
-// Подписи от руки: сотрудник может нарисовать подписи, гость — только посмотреть
+                                                                                 
 void MainWindow::openSignatures() {
     const int id = currentContractId();
     if (id < 0) {
@@ -1706,7 +1707,7 @@ void MainWindow::openSignatures() {
     }
 }
 
-// ======================= жанры =======================
+                                                        
 
 void MainWindow::addGenre() {
     GenreDialog dialog("Новый жанр", QString(), this);
@@ -1751,7 +1752,7 @@ void MainWindow::deleteGenre(int id) {
     }
 }
 
-// ======================= типографии =======================
+                                                             
 
 void MainWindow::addShop() {
     PrintShopDialog dialog(this);
@@ -1797,7 +1798,7 @@ void MainWindow::deleteShop(int id) {
     }
 }
 
-// ======================= заявки на печать =======================
+                                                                   
 
 void MainWindow::addPrintRequest(int preselectPublication) {
     if (!employee_) return;
@@ -1823,7 +1824,7 @@ void MainWindow::addPrintRequest(int preselectPublication) {
         markDirty();
         refreshAll();
         statusBar()->showMessage("Заявка на печать создана");
-        if (preselectPublication > 0) tabs_->setCurrentWidget(printTab_);   // из каталога — сразу к заявкам
+        if (preselectPublication > 0) tabs_->setCurrentWidget(printTab_);                                   
     } catch (const PublishingException& e) {
         showError(e);
     }
@@ -1866,7 +1867,7 @@ void MainWindow::deletePrintRequest(int id) {
     }
 }
 
-// Карточка заявки: отслеживание статуса, хода печати, расходов и истории
+                                                                         
 void MainWindow::openTracking(int id) {
     if (id < 0) {
         QMessageBox::information(this, "Заявка", "Выберите заявку в таблице.");
@@ -1897,7 +1898,7 @@ void MainWindow::savePrintOrderPdf(int id) {
     }
 }
 
-// ======================= загрузка =======================
+                                                           
 
 void MainWindow::loadFromStorage() {
     if (!maybeSave()) return;
@@ -1924,14 +1925,14 @@ void MainWindow::loadSamples() {
     statusBar()->showMessage("Загружены примеры данных");
 }
 
-// ======================= каталог =======================
+                                                          
 
 int MainWindow::selectedCatalogId() const {
     const auto items = catalogList_->selectedItems();
     return items.isEmpty() ? -1 : items.first()->data(Qt::UserRole).toInt();
 }
 
-// Каталог: издания, у которых есть напечатанный тираж или заказы
+                                                                 
 void MainWindow::refreshCatalog() {
     const int keep = selectedCatalogId();
     const std::string needle = util::toLowerUtf8(catalogSearchEdit_->text().trimmed().toStdString());
@@ -2019,7 +2020,7 @@ void MainWindow::showCatalogDetails(int id) {
     }
 }
 
-// Своя обложка: выбирается любое изображение, уменьшается и сохраняется как PNG
+                                                                                
 void MainWindow::setCatalogCover() {
     const int id = selectedCatalogId();
     if (id < 0) {
@@ -2103,12 +2104,12 @@ void MainWindow::createCatalogOrder() {
         }
         const QString title = QString::fromStdString(house_->findPublication(id)->getTitle());
         CatalogOrderDialog dialog(title, info.available(), house_->catalogItem(id).getPrice(), this);
-        if (guest) dialog.setCustomer(QString::fromStdString(employee_->getFullName()));   // гость заказывает на себя
+        if (guest) dialog.setCustomer(QString::fromStdString(employee_->getFullName()));                              
         if (dialog.exec() != QDialog::Accepted) return;
         house_->createOrder(id, dialog.customer(), dialog.quantity(), employee_->getId(), util::todayIso());
         markDirty();
         refreshAll();
-        // У гостя нет пункта «Сохранить», поэтому его заказ записывается сразу.
+                                                                                
         if (guest && !saveData()) return;
         statusBar()->showMessage("Заказ оформлен, экземпляры зарезервированы");
     } catch (const PublishingException& e) {
@@ -2116,7 +2117,7 @@ void MainWindow::createCatalogOrder() {
     }
 }
 
-// «Заказать допечатку»: новая заявка на печать с уже выбранным изданием
+                                                                        
 void MainWindow::reorderPrint() {
     const int id = selectedCatalogId();
     if (id < 0) {

@@ -52,7 +52,7 @@ QVariant CatalogOrderTableModel::data(const QModelIndex& index, int role) const 
             try { return QString::fromStdString(house_.employees().findById(o.getEmployeeId())->getFullName()); }
             catch (const ObjectNotFoundException&) { return QString("—"); }
     }
-    return {};   // столбец кнопки рисует делегат
+    return {};                                   
 }
 
 QVariant CatalogOrderTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

@@ -7,7 +7,7 @@ class QProgressBar;
 class QPushButton;
 class QTableWidget;
 
-// Карточка заявки: статус, ход печати, расходы и история. Отсюда меняют статус и ход печати.
+                                                                                             
 class PrintTrackingDialog : public QDialog {
     Q_OBJECT
     PublishingHouse& house_;
@@ -32,6 +32,6 @@ public:
                         QWidget* parent = nullptr);
 
 signals:
-    void changed();                       // данные изменились: нужно обновить таблицы и пометить «не сохранено»
-    void exportRequested(int requestId);  // нажата кнопка «Заказ-наряд в PDF»
+    void changed();                                                                                             
+    void exportRequested(int requestId);                                      
 };

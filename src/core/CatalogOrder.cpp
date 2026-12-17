@@ -1,9 +1,10 @@
+#include <utility>
 #include "CatalogOrder.h"
 #include <iomanip>
 #include <istream>
 #include <ostream>
 
-// Формат: id publicationId "покупатель" количество цена "дата" статус employeeId
+                                                                                 
 std::ostream& operator<<(std::ostream& os, const CatalogOrder& o) {
     return os << o.id_ << ' ' << o.publicationId_ << ' ' << std::quoted(o.customer_) << ' ' << o.quantity_ << ' '
               << o.unitPrice_ << ' ' << std::quoted(o.date_) << ' ' << static_cast<int>(o.status_) << ' '

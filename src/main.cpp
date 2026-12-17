@@ -5,13 +5,13 @@
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
-    // нужны для QSettings: по ним запоминаются положение окна, вкладка и последний логин
+                                                                                         
     QCoreApplication::setOrganizationName("BSUIR");
     QCoreApplication::setApplicationName("PublishingHouse");
-    Theme::apply(app);   // оформление «Классика»
+    Theme::apply(app);                           
 
     MainWindow window;
-    if (!window.login()) return 0;   // «Выход» в окне входа
+    if (!window.login()) return 0;                          
     window.show();
     return app.exec();
 }

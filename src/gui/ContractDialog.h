@@ -20,10 +20,10 @@ class ContractDialog : public QDialog {
     QDateEdit* signDateEdit_;
     QDateEdit* expiryDateEdit_;
 
-    void fillPublications();   // издания выбранного автора
-    void validate();           // бросает InvalidInputException
+    void fillPublications();                               
+    void validate();                                           
 public:
-    // existing != nullptr — режим изменения: поля заполняются условиями этого договора
+                                                                                       
     ContractDialog(const Repository<Author>& authors,
                    const Repository<Publication>& publications, QWidget* parent = nullptr,
                    const Contract* existing = nullptr);
@@ -31,7 +31,7 @@ public:
     int authorId() const;
     int publicationId() const;
     double royaltyPercent() const;
-    std::string signDate() const;     // yyyy-MM-dd
-    std::string expiryDate() const;   // yyyy-MM-dd
+    std::string signDate() const;                  
+    std::string expiryDate() const;                
     void accept() override;
 };

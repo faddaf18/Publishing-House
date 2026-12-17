@@ -51,7 +51,7 @@ ContractDialog::ContractDialog(const Repository<Author>& authors,
             [this](int) { fillPublications(); });
     fillPublications();
 
-    if (existing) {   // заполняем поля текущими условиями договора
+    if (existing) {                                                
         authorBox_->setCurrentIndex(authorBox_->findData(existing->getAuthor()->getId()));
         fillPublications();
         publicationBox_->setCurrentIndex(

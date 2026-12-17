@@ -7,7 +7,7 @@
 class PrintRequestTableModel : public QAbstractTableModel {
     Q_OBJECT
     const PublishingHouse& house_;
-    std::vector<PrintRequestPtr> visible_;   // что показано сейчас (после поиска и фильтра)
+    std::vector<PrintRequestPtr> visible_;                                                  
 public:
     enum Column { ColDelete = 0, ColId, ColPublication, ColCopies, ColBinding, ColShop, ColStatus,
                   ColProgress, ColPrinted, ColEstimate, ColSpent, ColPlanned, ColEdit, ColumnCount };

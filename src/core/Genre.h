@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-// Жанр из справочника жанров
+                             
 class Genre {
     int id_ = 0;
     std::string name_;
@@ -13,7 +13,7 @@ public:
 
     int getId() const { return id_; }
     const std::string& getName() const { return name_; }
-    void setName(const std::string& name) { name_ = name; }   // проверку делает PublishingHouse
+    void setName(const std::string& name) { name_ = name; }                                     
 
     bool operator==(const Genre& other) const { return id_ == other.id_; }
 

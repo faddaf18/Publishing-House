@@ -23,7 +23,7 @@ void Publication::setYear(int year) {
     year_ = year;
 }
 
-// Формат строки: Тип id "название" "жанр" год authorId <поля наследника>
+                                                                         
 std::ostream& operator<<(std::ostream& os, const Publication& p) {
     os << p.typeName() << ' ' << p.id_ << ' ' << std::quoted(p.title_) << ' '
        << std::quoted(p.genre_) << ' ' << p.year_ << ' ' << p.authorId_ << ' ';

@@ -6,7 +6,7 @@
 class QDoubleSpinBox;
 class QLineEdit;
 
-// Добавление и изменение типографии
+                                    
 class PrintShopDialog : public QDialog {
     Q_OBJECT
     QLineEdit* nameEdit_;

@@ -1,4 +1,4 @@
-// Типографии и заявки на печать (часть реализации PublishingHouse)
+                                                                   
 #include <algorithm>
 #include <utility>
 #include "EBook.h"
@@ -21,7 +21,7 @@ void checkShopData(const std::string& name, const std::string& city, const std::
 }
 }
 
-// ---------------- типографии ----------------
+                                               
 
 void PublishingHouse::addPrintShop(const std::string& name, const std::string& city,
                                    const std::string& address, double pricePerPage, double setupFee) {
@@ -51,7 +51,7 @@ void PublishingHouse::removePrintShop(int id) {
     printShops_.removeById(id);
 }
 
-// ---------------- заявки на печать ----------------
+                                                     
 
 PrintRequest& PublishingHouse::createPrintRequest(int publicationId, int shopId, long long copies,
                                                   BindingType binding, PrintPriority priority,
@@ -98,7 +98,7 @@ void PublishingHouse::updatePrintRequest(int id, int shopId, long long copies, B
         r->setPriority(priority);
         r->setPlannedDate(util::addDays(r->getCreatedDate(), calcPrintDays(copies, binding, priority)));
     }
-    if (extraCosts != r->getExtraCosts()) {   // изменение расходов попадает в историю и может быть отменено
+    if (extraCosts != r->getExtraCosts()) {                                                                 
         const double before = r->getExtraCosts();
         const PrintEvent snapshot{today, r->getStatus(), employeeId,
                                   "Доп. расходы: " + util::formatMoney(before) + " → " + util::formatMoney(extraCosts) + " BYN",
@@ -136,7 +136,7 @@ void PublishingHouse::updatePrintProgress(int id, long long printedPages, int em
         throw InvalidInputException("напечатано страниц (не может быть меньше нуля)");
     if (printedPages > r->totalPages())
         throw InvalidInputException("напечатано страниц (больше, чем в тираже: " + std::to_string(r->totalPages()) + ")");
-    if (printedPages == r->getPrintedPages()) return;   // ничего не изменилось
+    if (printedPages == r->getPrintedPages()) return;                          
 
     const PrintStatus before = r->getStatus();
     const long long beforePrinted = r->getPrintedPages();
@@ -151,7 +151,7 @@ void PublishingHouse::updatePrintProgress(int id, long long printedPages, int em
         r->setStatus(PrintStatus::Binding);
         note += "; печать завершена, начат переплёт";
     }
-    // одно действие — одно событие: так его можно целиком отменить
+                                                                   
     r->addEvent({today, r->getStatus(), employeeId,
                  "Напечатано " + std::to_string(printedPages) + " из " + std::to_string(r->totalPages()) +
                      " стр. (" + std::to_string(r->progressPercent()) + " %)" + note,
@@ -185,7 +185,7 @@ double PublishingHouse::printSpent(int requestId) const {
 }
 
 void PublishingHouse::sortPrintRequests(PrintSortKey key, bool ascending) {
-    printRequests_.sortBy([&](const PrintRequestPtr& a, const PrintRequestPtr& b) {
+    printRequests_.sortBy([this, key, ascending](const PrintRequestPtr& a, const PrintRequestPtr& b) {
         int c = 0;
         switch (key) {
             case PrintSortKey::Id: c = three(a->getId(), b->getId()); break;
@@ -200,7 +200,7 @@ void PublishingHouse::sortPrintRequests(PrintSortKey key, bool ascending) {
                 c = three(static_cast<int>(a->getStatus()), static_cast<int>(b->getStatus())); break;
             case PrintSortKey::Planned: c = three(a->getPlannedDate(), b->getPlannedDate()); break;
             case PrintSortKey::Progress: c = three(a->progressPercent(), b->progressPercent()); break;
-            case PrintSortKey::Estimate:   // нельзя обращаться к сортируемому списку: берём данные самих заявок
+            case PrintSortKey::Estimate:                                                                        
                 c = three(a->estimate(*printShops_.findById(a->getShopId())),
                           b->estimate(*printShops_.findById(b->getShopId())));
                 break;
@@ -214,7 +214,7 @@ void PublishingHouse::sortPrintRequests(PrintSortKey key, bool ascending) {
     });
 }
 
-// Полное изменение заявки вручную: можно поменять любое поле, но данные должны оставаться согласованными
+                                                                                                         
 std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d, int employeeId,
                                               const std::string& today) {
     auto r = printRequests_.findById(id);
@@ -238,7 +238,7 @@ std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d,
     if (d.printedPages < 0 || d.printedPages > total)
         throw InvalidInputException("напечатано страниц (от 0 до " + std::to_string(total) + ")");
 
-    // статус и ход печати должны согласовываться
+                                                 
     const bool complete = d.printedPages == total;
     switch (d.status) {
         case PrintStatus::New:
@@ -261,7 +261,7 @@ std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d,
         case PrintStatus::Cancelled: break;
     }
 
-    // что изменилось (для истории)
+                                   
     std::vector<std::string> changes;
     auto changed = [&changes](const std::string& what, const std::string& from, const std::string& to) {
         if (from != to) changes.push_back(what + ": " + from + " → " + to);

@@ -27,7 +27,7 @@ QVariant GenreTableModel::data(const QModelIndex& index, int role) const {
             return n;
         }
     }
-    return {};   // столбцы кнопок рисует делегат
+    return {};                                   
 }
 
 QVariant GenreTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

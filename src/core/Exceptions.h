@@ -1,5 +1,5 @@
 #pragma once
-// Система исключений (см. диаграмму: PublishingException и четыре наследника)
+                                                                              
 #include <stdexcept>
 #include <utility>
 #include <string>

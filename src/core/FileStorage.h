@@ -5,10 +5,16 @@
 #include "Repository.h"
 
 class PublishingHouse;
+class PrintRequest;
+class Author;
+class Employee;
+class Contract;
+class CatalogItem;
+class CatalogOrder;
 
-// Текстовое хранилище: по одному файлу на каждый вид объектов,
-// подписи договоров — отдельные PNG-файлы в папке signatures.
-// Все пути передаются в UTF-8, поэтому кириллица в пути (например, имя пользователя Windows) допустима.
+                                                               
+                                                              
+                                                                                                        
 class FileStorage {
     std::string dataDir_;
     std::string authorsFile_;
@@ -35,15 +41,20 @@ class FileStorage {
     void savePrintHistory(const PublishingHouse& house) const;
     void saveSignatures(const PublishingHouse& house) const;
     void saveCovers(const PublishingHouse& house) const;
+    void loadPrintHistory(Repository<PrintRequest>& requests) const;
+    void loadContracts(const Repository<Author>& authors, const Repository<Publication>& publications,
+                       const Repository<Employee>& employees, Repository<Contract>& contracts) const;
+    void loadCatalogData(const Repository<Publication>& publications, const Repository<Employee>& employees,
+                         Repository<CatalogItem>& catalogItems, Repository<CatalogOrder>& catalogOrders) const;
 public:
     explicit FileStorage(std::string dataDir);
 
     const std::string& dataDir() const { return dataDir_; }
-    bool hasData() const;   // есть ли уже сохранённые данные
+    bool hasData() const;                                    
 
-    // Сотрудники сохраняются отдельно: новая регистрация не должна ждать общего сохранения
+                                                                                           
     void saveEmployees(const PublishingHouse& house) const;
-    void loadEmployees(PublishingHouse& house) const;   // если файла нет — ничего не меняется
+    void loadEmployees(PublishingHouse& house) const;                                         
 
     void saveAll(const PublishingHouse& house) const;
     void loadAll(PublishingHouse& house) const;

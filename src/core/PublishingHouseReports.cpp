@@ -1,4 +1,5 @@
-// Отчёты в виде HTML (договор и наряд-заказ для PDF, статистика) и уведомления
+#include <utility>
+                                                                               
 #include <algorithm>
 #include <map>
 #include <sstream>
@@ -11,8 +12,8 @@
 namespace {
 std::string E(const std::string& s) { return util::htmlEscape(s); }
 
-const char* kBodyStyle = "font-family:'Times New Roman',serif; font-size:12pt; color:#000000;";
-const char* kTh = "background-color:#EFE6D3; padding:4px;";
+const char* const kBodyStyle = "font-family:'Times New Roman',serif; font-size:12pt; color:#000000;";
+const char* const kTh = "background-color:#EFE6D3; padding:4px;";
 
 std::string row(const std::string& label, const std::string& value) {
     return "<tr><td width=\"38%\" style=\"padding:3px;\"><b>" + E(label) + "</b></td><td style=\"padding:3px;\">" +
@@ -154,7 +155,7 @@ std::string PublishingHouse::buildStatisticsHtml(const std::string& today) const
     std::map<int, int> requestsByStatus;
     long long copies = 0, printed = 0, totalPages = 0;
     double estimateSum = 0, spentSum = 0;
-    std::map<int, std::pair<int, double>> byShop;   // типография -> {заявок, затрачено}
+    std::map<int, std::pair<int, double>> byShop;                                       
     for (const auto& r : printRequests_) {
         ++requestsByStatus[static_cast<int>(r->getStatus())];
         auto shop = printShops_.findById(r->getShopId());
@@ -204,7 +205,7 @@ std::string PublishingHouse::buildStatisticsHtml(const std::string& today) const
                       std::to_string(data.first) + " заявок, " + util::formatMoney(data.second) + " BYN");
     if (shops.empty()) shops = line("Заявок пока нет", "–");
 
-    // каталог: остатки и выручка по заказам
+                                            
     long long stockAvailable = 0, stockReserved = 0, stockShipped = 0;
     const auto catalogIds = catalogPublicationIds();
     for (int pid : catalogIds) {
@@ -255,7 +256,7 @@ std::string PublishingHouse::buildNotifications(const std::string& today, int da
                        publications_.findById(r->getPublicationId())->getTitle() + "»: плановая дата " +
                        util::isoToRu(r->getPlannedDate()) + " прошла (статус: " + toString(r->getStatus()) + ")\n";
 
-    std::string lowStock;   // каталог: остаток ниже порога
+    std::string lowStock;                                  
     for (int pid : catalogPublicationIds()) {
         const StockInfo info = stockInfo(pid);
         const CatalogItem item = catalogItem(pid);

@@ -35,7 +35,7 @@ AuthorDialog::AuthorDialog(QWidget* parent, const Author* existing) : QDialog(pa
         emailEdit_->setText(QString::fromStdString(existing->getEmail()));
         phoneEdit_->setText(QString::fromStdString(existing->getPhone()));
     }
-    // номер сразу приводится к единому формату +375 29 123-45-67
+                                                                 
     connect(phoneEdit_, &QLineEdit::editingFinished, this, [this] {
         const std::string normalized = util::normalizePhone(phoneEdit_->text().toStdString());
         if (!normalized.empty()) phoneEdit_->setText(QString::fromStdString(normalized));

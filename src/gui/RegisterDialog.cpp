@@ -76,7 +76,7 @@ void RegisterDialog::accept() {
     }
     try {
         persist_();
-    } catch (const PublishingException& e) {   // учётная запись создана, но на диск не записалась
+    } catch (const PublishingException& e) {                                                      
         QMessageBox::warning(this, "Регистрация",
                              QString::fromStdString(e.what()) + "\n\nУчётная запись будет работать до закрытия программы.");
     }

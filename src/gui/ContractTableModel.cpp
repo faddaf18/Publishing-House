@@ -61,7 +61,7 @@ QVariant ContractTableModel::data(const QModelIndex& index, int role) const {
                    QString(", издательство: ") + (c.hasEmployeeSignature() ? "да" : "нет");
         default: break;
     }
-    return {};   // столбцы кнопок рисует делегат
+    return {};                                   
 }
 
 QVariant ContractTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-// Абстрактное издание (базовый класс для PrintBook и EBook)
+                                                            
 class Publication {
 private:
     int id_;
@@ -27,14 +27,14 @@ public:
     int getAuthorId() const { return authorId_; }
 
     void setId(int id) { id_ = id; }
-    void setAuthorId(int authorId) { authorId_ = authorId; }   // id выдаёт PublishingHouse при добавлении
+    void setAuthorId(int authorId) { authorId_ = authorId; }                                              
     void setTitle(const std::string& title);
     void setGenre(const std::string& genre);
     void setYear(int year);
 
-    virtual double calculateCost() const = 0;       // себестоимость выпуска
-    virtual int productionDays() const = 0;         // срок производства, дней
-    virtual std::string typeName() const = 0;       // "PrintBook" / "EBook"
+    virtual double calculateCost() const = 0;                               
+    virtual int productionDays() const = 0;                                   
+    virtual std::string typeName() const = 0;                               
 
     bool operator==(const Publication& other) const { return id_ == other.id_; }
 

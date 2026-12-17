@@ -7,7 +7,7 @@
 class PrintShopTableModel : public QAbstractTableModel {
     Q_OBJECT
     const Repository<PrintShop>& repo_;
-    const Repository<PrintRequest>& requests_;   // для подсчёта заявок типографии
+    const Repository<PrintRequest>& requests_;                                    
 public:
     enum Column { ColDelete = 0, ColId, ColName, ColCity, ColAddress, ColPrice, ColSetup, ColUsage, ColEdit,
                   ColumnCount };

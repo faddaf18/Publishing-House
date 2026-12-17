@@ -44,7 +44,7 @@ QVariant PublicationTableModel::data(const QModelIndex& index, int role) const {
             return p.getYear() == 0 ? QVariant(QString("Неизвестно"))
                                     : QVariant(p.productionDays());
     }
-    return {};   // столбец кнопки рисует делегат
+    return {};                                   
 }
 
 QVariant PublicationTableModel::headerData(int section, Qt::Orientation orientation,

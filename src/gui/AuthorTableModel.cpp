@@ -15,7 +15,7 @@ int AuthorTableModel::columnCount(const QModelIndex& parent) const {
 QVariant AuthorTableModel::data(const QModelIndex& index, int role) const {
     if (!index.isValid() || index.row() < 0 || index.row() >= static_cast<int>(visible_.size())) return {};
     const Author& a = *visible_[index.row()];
-    if (role == Qt::UserRole) return a.getId();   // id записи для любого столбца
+    if (role == Qt::UserRole) return a.getId();                                  
     if (role != Qt::DisplayRole) return {};
     switch (index.column()) {
         case ColId: return a.getId();
@@ -23,9 +23,9 @@ QVariant AuthorTableModel::data(const QModelIndex& index, int role) const {
         case ColFirst: return QString::fromStdString(a.getFirstName());
         case ColMiddle: return QString::fromStdString(a.getMiddleName());
         case ColEmail: return QString::fromStdString(a.getEmail());
-        case ColPhone: return QString::fromStdString(util::formatPhone(a.getPhone()));   // один формат
+        case ColPhone: return QString::fromStdString(util::formatPhone(a.getPhone()));                 
     }
-    return {};   // столбцы кнопок рисует делегат
+    return {};                                   
 }
 
 QVariant AuthorTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

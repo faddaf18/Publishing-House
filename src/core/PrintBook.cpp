@@ -14,7 +14,7 @@ void PrintBook::setPrintRun(int printRun) {
     printRun_ = printRun;
 }
 
-// Условная формула: постоянные расходы + стоимость одного экземпляра * тираж (BYN)
+                                                                                   
 double PrintBook::calculateCost() const {
     const double fixedCosts = 500.0;
     double unit = 1.5 + pageCount_ * 0.015 + (coverType_ == CoverType::Hard ? 3.0 : 0.8);

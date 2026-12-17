@@ -18,16 +18,16 @@ void PublishingHouse::addAuthor(Author author) {
 void PublishingHouse::validatePublication(const PublicationPtr& publication) const {
     if (!publication) throw InvalidInputException("издание");
     if (!util::isValidTitle(publication->getTitle())) throw InvalidInputException("название");
-    authors_.findById(publication->getAuthorId());   // автор должен существовать
-    // После одобрения редактором создаётся черновик: известны только название и автор.
-    // Остальные поля остаются пустыми (нулевые/пустые значения) до ручного заполнения.
+    authors_.findById(publication->getAuthorId());                               
+                                                                                       
+                                                                                       
     if (auto pb = std::dynamic_pointer_cast<PrintBook>(publication)) {
         const bool draft = pb->getPageCount() == 0 && pb->getPrintRun() == 0;
         if (!util::isValidName(publication->getGenre()) || !genreExists(publication->getGenre()))
             throw InvalidInputException("жанр (добавьте жанр в справочник)");
         if (publication->getYear() < 1450 || publication->getYear() > 2100)
             throw InvalidInputException("год издания");
-        if (draft) return; // себестоимость и срок будут неизвестны до заполнения параметров
+        if (draft) return;                                                                  
         if (pb->getPageCount() <= 0) throw InvalidInputException("число страниц");
         if (pb->getPrintRun() <= 0) throw InvalidInputException("тираж");
     } else if (auto eb = std::dynamic_pointer_cast<EBook>(publication)) {
@@ -50,7 +50,7 @@ std::string PublishingHouse::updatePublication(int id, const PublicationPtr& dat
     validatePublication(data);
     const AuthorPtr newAuthor = authors_.findById(data->getAuthorId());
 
-    // итоговый объект нужного типа с тем же id (тип издания можно менять)
+                                                                          
     PublicationPtr updated;
     if (auto book = std::dynamic_pointer_cast<PrintBook>(data)) {
         updated = std::make_shared<PrintBook>(id, book->getTitle(), book->getGenre(), book->getYear(),
@@ -64,8 +64,8 @@ std::string PublishingHouse::updatePublication(int id, const PublicationPtr& dat
     const bool authorChanged = data->getAuthorId() != existing->getAuthorId();
     publications_.replaceById(id, updated);
 
-    // договоры хранят указатели на автора и издание — перенаправляем их на новые объекты;
-    // при смене автора договоры по изданию переоформляются на нового автора
+                                                                                          
+                                                                            
     int contractsUpdated = 0;
     for (const auto& c : contracts_) {
         if (c->getPublication()->getId() != id) continue;
@@ -73,7 +73,7 @@ std::string PublishingHouse::updatePublication(int id, const PublicationPtr& dat
                     c->getSignDate(), c->getExpiryDate());
         ++contractsUpdated;
     }
-    // в заявках, где печать не начата, число страниц берётся из обновлённой книги
+                                                                                  
     int requestsUpdated = 0;
     if (auto book = std::dynamic_pointer_cast<PrintBook>(updated)) {
         for (const auto& r : printRequests_) {
@@ -94,17 +94,17 @@ std::string PublishingHouse::updatePublication(int id, const PublicationPtr& dat
 }
 
 void PublishingHouse::removePublication(int id) {
-    publications_.findById(id);   // бросит ObjectNotFoundException, если нет
-    // договоры хранят сырые указатели, поэтому удаляем их раньше самого издания
+    publications_.findById(id);                                              
+                                                                                
     std::vector<int> toRemove;
     for (const auto& c : contracts_)
         if (c->getPublication()->getId() == id) toRemove.push_back(c->getId());
     for (int cid : toRemove) contracts_.removeById(cid);
-    std::vector<int> requests;   // заявки на печать этого издания
+    std::vector<int> requests;                                    
     for (const auto& r : printRequests_)
         if (r->getPublicationId() == id) requests.push_back(r->getId());
     for (int rid : requests) printRequests_.removeById(rid);
-    std::vector<int> orders;   // заказы из каталога и карточка каталога
+    std::vector<int> orders;                                            
     for (const auto& o : catalogOrders_)
         if (o->getPublicationId() == id) orders.push_back(o->getId());
     for (int oid : orders) catalogOrders_.removeById(oid);
@@ -136,7 +136,7 @@ Contract& PublishingHouse::signContract(int authorId, int publicationId, double 
                                         int employeeId) {
     auto [author, publication] =
         checkTerms(authorId, publicationId, royaltyPercent, signDate, expiryDate);
-    if (employeeId != 0) employees_.findById(employeeId);   // сотрудник должен существовать
+    if (employeeId != 0) employees_.findById(employeeId);                                   
     auto contract = std::make_shared<Contract>(contracts_.nextId(), author.get(), publication.get(),
                                                royaltyPercent, std::move(signDate),
                                                std::move(expiryDate));
@@ -190,7 +190,7 @@ void PublishingHouse::sortPublications(PublicationSortKey key, bool ascending) {
         try { return util::toLowerUtf8(authors_.findById(id)->getFullName()); }
         catch (const PublishingException&) { return std::string(); }
     };
-    publications_.sortBy([&](const PublicationPtr& a, const PublicationPtr& b) {
+    publications_.sortBy([this, key, ascending, authorName](const PublicationPtr& a, const PublicationPtr& b) {
         int c = 0;
         switch (key) {
             case PublicationSortKey::Id:    c = three(a->getId(), b->getId()); break;
@@ -205,13 +205,13 @@ void PublishingHouse::sortPublications(PublicationSortKey key, bool ascending) {
             case PublicationSortKey::Cost:  c = three(a->calculateCost(), b->calculateCost()); break;
             case PublicationSortKey::Days:  c = three(a->productionDays(), b->productionDays()); break;
         }
-        if (c == 0) return a->getId() < b->getId();   // при равенстве — по номеру
+        if (c == 0) return a->getId() < b->getId();                               
         return ascending ? c < 0 : c > 0;
     });
 }
 
 void PublishingHouse::sortContracts(ContractSortKey key, bool ascending) {
-    contracts_.sortBy([&](const ContractPtr& a, const ContractPtr& b) {
+    contracts_.sortBy([key, ascending](const ContractPtr& a, const ContractPtr& b) {
         int c = 0;
         switch (key) {
             case ContractSortKey::Id:         c = three(a->getId(), b->getId()); break;
@@ -232,7 +232,7 @@ void PublishingHouse::sortContracts(ContractSortKey key, bool ascending) {
     });
 }
 
-// Поиск по ФИО: слова можно вводить в любом порядке и частями («петр иван»)
+                                                                            
 std::vector<AuthorPtr> PublishingHouse::searchAuthors(const std::string& text) const {
     std::vector<std::string> tokens;
     std::string current;
@@ -264,7 +264,7 @@ double PublishingHouse::calculateRoyalty(int contractId, double revenue) const {
 }
 
 void PublishingHouse::loadSampleData() {
-    contracts_.clear();   // договоры и заявки хранят ссылки, поэтому очищаем их первыми
+    contracts_.clear();                                                                 
     catalogOrders_.clear();
     catalogItems_.clear();
     printRequests_.clear();
@@ -272,7 +272,7 @@ void PublishingHouse::loadSampleData() {
     authors_.clear();
     genres_.clear();
     printShops_.clear();
-    ensureReferenceData();   // сотрудники (зарегистрированные остаются), жанры и типографии
+    ensureReferenceData();                                                                  
 
     addAuthor(Author(0, "Иванов", "Алексей", "Сергеевич", "ivanov@example.by", "+375 29 111-22-33"));
     addAuthor(Author(0, "Смирнова", "Елена", "Викторовна", "smirnova@example.by", "+375 33 222-33-44"));
@@ -293,24 +293,24 @@ void PublishingHouse::loadSampleData() {
               e3 = employeeIdByLogin("sidorova");
     signContract(1, 1, 12.0, "2022-02-01", "2030-02-01", e1);
     changeContractStatus(1, ContractStatus::Active);
-    signContract(2, 3, 10.0, "2023-03-15", "2028-03-15", e2);              // статус «Подписан»
+    signContract(2, 3, 10.0, "2023-03-15", "2028-03-15", e2);                                  
     signContract(2, 4, 8.0, "2024-05-10", "2029-05-10", e1);
     changeContractStatus(3, ContractStatus::Active);
     signContract(3, 5, 15.0, "2021-09-01", "2023-09-01", e3);
-    changeContractStatus(4, ContractStatus::Expired);                      // срок вышел
+    changeContractStatus(4, ContractStatus::Expired);                                   
 
-    // Заявки на печать в разных статусах (даты заданы явно)
+                                                            
     createPrintRequest(1, 1, 3000, BindingType::Hardcover, PrintPriority::Normal, 0.0, "Основной тираж", e1,
                        "2026-11-10");
     changePrintStatus(1, PrintStatus::Approved, e2, "2026-11-12", "Макет утверждён");
     changePrintStatus(1, PrintStatus::Printing, e1, "2026-11-15", "Передано в печать");
-    updatePrintProgress(1, 460800, e1, "2026-11-28");                      // печатается, 40 %
+    updatePrintProgress(1, 460800, e1, "2026-11-28");                                         
 
     createPrintRequest(3, 3, 5000, BindingType::Hardcover, PrintPriority::Urgent, 350.0,
                        "Срочный заказ к книжной ярмарке", e2, "2026-10-01");
     changePrintStatus(2, PrintStatus::Approved, e2, "2026-10-02");
     changePrintStatus(2, PrintStatus::Printing, e2, "2026-10-04");
-    updatePrintProgress(2, 480000, e2, "2026-10-09");                      // печать завершена -> переплёт
+    updatePrintProgress(2, 480000, e2, "2026-10-09");                                                     
     changePrintStatus(2, PrintStatus::Ready, e2, "2026-10-12", "Тираж упакован");
 
     createPrintRequest(2, 2, 2000, BindingType::Perfect, PrintPriority::Normal, 0.0, "", e1, "2026-11-25");
@@ -320,16 +320,16 @@ void PublishingHouse::loadSampleData() {
     changePrintStatus(4, PrintStatus::Approved, e3, "2026-09-06");
     changePrintStatus(4, PrintStatus::Cancelled, e3, "2026-09-10", "Типография не успевает по срокам");
 
-    // Полностью напечатанный и принятый на склад тираж «Дороги к дому» — основа каталога
+                                                                                         
     createPrintRequest(2, 2, 2000, BindingType::Perfect, PrintPriority::Normal, 0.0, "Первый тираж", e1,
                        "2026-08-01");
     changePrintStatus(5, PrintStatus::Approved, e1, "2026-08-02");
     changePrintStatus(5, PrintStatus::Printing, e1, "2026-08-04");
-    updatePrintProgress(5, 512000, e1, "2026-08-12");                     // печать завершена -> переплёт
+    updatePrintProgress(5, 512000, e1, "2026-08-12");                                                    
     changePrintStatus(5, PrintStatus::Ready, e1, "2026-08-16", "Тираж упакован");
     changePrintStatus(5, PrintStatus::Delivered, e1, "2026-08-18", "Принято на склад издательства");
 
-    // Каталог: цены, пороги остатка, аннотации и заказы покупателей
+                                                                    
     updateCatalogItem(2, 14.50, 100, "Семейная проза о возвращении домой и о том, как сохранить близких.");
     updateCatalogItem(3, 18.00, 200, "Сборник добрых сказок для детей младшего школьного возраста.");
     createOrder(2, "Книжный магазин «Лабиринт»", 300, e2, "2026-11-20");

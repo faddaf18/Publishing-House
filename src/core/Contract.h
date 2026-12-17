@@ -20,7 +20,7 @@ inline const char* toString(ContractStatus s) {
     return "?";
 }
 
-// Авторский договор между автором и изданием. Даты хранятся строкой yyyy-MM-dd.
+                                                                                
 class Contract {
     int id_;
     Author* author_;
@@ -29,9 +29,9 @@ class Contract {
     std::string signDate_;
     std::string expiryDate_;
     ContractStatus status_ = ContractStatus::Draft;
-    int employeeId_ = 0;                // сотрудник, заключивший договор (0 — не указан)
-    std::string authorSignature_;       // подпись автора: PNG-изображение (пусто — нет подписи)
-    std::string employeeSignature_;     // подпись сотрудника издательства
+    int employeeId_ = 0;                                                                 
+    std::string authorSignature_;                                                               
+    std::string employeeSignature_;                                       
 public:
     Contract(int id, Author* author, Publication* publication,
              double royaltyPercent, std::string signDate, std::string expiryDate);
@@ -57,7 +57,7 @@ public:
         employeeSignature_ = std::move(employeePng);
     }
 
-    // Полная замена условий договора (статус не меняется)
+                                                          
     void setTerms(Author* author, Publication* publication, double royaltyPercent,
                   std::string signDate, std::string expiryDate) {
         author_ = author;
@@ -67,7 +67,7 @@ public:
         expiryDate_ = std::move(expiryDate);
     }
 
-    // Гонорар автора с выручки (revenue) по договору
+                                                     
     double calculateRoyalty(double revenue) const { return revenue * royaltyPercent_ / 100.0; }
     bool isExpired(const std::string& today) const { return expiryDate_ < today; }
 

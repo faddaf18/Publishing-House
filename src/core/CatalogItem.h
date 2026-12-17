@@ -3,20 +3,20 @@
 #include <memory>
 #include <string>
 
-// Карточка издания в каталоге: цена, порог остатка, аннотация и обложка.
-// Остатки на складе считаются по заявкам на печать и заказам (см. PublishingHouse::stockInfo).
+                                                                         
+                                                                                               
 class CatalogItem {
     int publicationId_ = 0;
-    double price_ = 20.0;        // розничная цена одного экземпляра, BYN
-    int minStock_ = 50;          // ниже этого остатка каталог предупреждает «мало на складе»
-    std::string annotation_;     // краткое описание книги
-    std::string cover_;          // обложка: PNG-изображение (пусто — обложки нет, рисуется заставка)
+    double price_ = 20.0;                                                
+    int minStock_ = 50;                                                                      
+    std::string annotation_;                              
+    std::string cover_;                                                                              
 public:
     CatalogItem() = default;
     CatalogItem(int publicationId, double price, int minStock, std::string annotation)
         : publicationId_(publicationId), price_(price), minStock_(minStock), annotation_(std::move(annotation)) {}
 
-    int getId() const { return publicationId_; }   // идентификатор карточки = идентификатор издания
+    int getId() const { return publicationId_; }                                                    
     int getPublicationId() const { return publicationId_; }
     double getPrice() const { return price_; }
     int getMinStock() const { return minStock_; }
