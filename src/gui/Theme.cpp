@@ -5,7 +5,7 @@
 #include <QStringList>
 
 void Theme::apply(QApplication& app) {
-    
+    // Если Source Serif 4 не установлен, подставится Georgia или Times New Roman
     QFont font;
     font.setFamilies({"Source Serif 4", "Georgia", "Times New Roman"});
     font.setPointSize(11);

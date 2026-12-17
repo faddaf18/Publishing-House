@@ -1,4 +1,4 @@
-
+// Отчёты в виде HTML (договор и наряд-заказ для PDF, статистика) и уведомления
 #include <algorithm>
 #include <map>
 #include <sstream>
@@ -154,7 +154,7 @@ std::string PublishingHouse::buildStatisticsHtml(const std::string& today) const
     std::map<int, int> requestsByStatus;
     long long copies = 0, printed = 0, totalPages = 0;
     double estimateSum = 0, spentSum = 0;
-    std::map<int, std::pair<int, double>> byShop;   
+    std::map<int, std::pair<int, double>> byShop;   // типография -> {заявок, затрачено}
     for (const auto& r : printRequests_) {
         ++requestsByStatus[static_cast<int>(r->getStatus())];
         auto shop = printShops_.findById(r->getShopId());
@@ -188,7 +188,7 @@ std::string PublishingHouse::buildStatisticsHtml(const std::string& today) const
     for (int s = 0; s <= 4; ++s)
         contracts += line(toString(static_cast<ContractStatus>(s)), std::to_string(contractsByStatus[s]));
     contracts += line("Подписаны обеими сторонами", std::to_string(signedBoth));
-    contracts += line("Среднее роялти", contracts_.size() ? util::formatMoney(royaltySum / static_cast<double>(contracts_.size())) + " %" : "–");
+    contracts += line("Среднее роялти", contracts_.size() ? util::formatMoney(royaltySum / contracts_.size()) + " %" : "–");
 
     std::string prints = line("Всего заявок", std::to_string(printRequests_.size()));
     for (int s = 0; s <= 6; ++s)
@@ -204,7 +204,7 @@ std::string PublishingHouse::buildStatisticsHtml(const std::string& today) const
                       std::to_string(data.first) + " заявок, " + util::formatMoney(data.second) + " BYN");
     if (shops.empty()) shops = line("Заявок пока нет", "–");
 
-    
+    // каталог: остатки и выручка по заказам
     long long stockAvailable = 0, stockReserved = 0, stockShipped = 0;
     const auto catalogIds = catalogPublicationIds();
     for (int pid : catalogIds) {
@@ -255,7 +255,7 @@ std::string PublishingHouse::buildNotifications(const std::string& today, int da
                        publications_.findById(r->getPublicationId())->getTitle() + "»: плановая дата " +
                        util::isoToRu(r->getPlannedDate()) + " прошла (статус: " + toString(r->getStatus()) + ")\n";
 
-    std::string lowStock;   
+    std::string lowStock;   // каталог: остаток ниже порога
     for (int pid : catalogPublicationIds()) {
         const StockInfo info = stockInfo(pid);
         const CatalogItem item = catalogItem(pid);

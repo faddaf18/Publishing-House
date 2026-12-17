@@ -8,8 +8,8 @@
 class PublicationTableModel : public QAbstractTableModel {
     Q_OBJECT
     const Repository<Publication>& repo_;
-    const Repository<Author>& authors_;     
-    std::vector<PublicationPtr> visible_;   
+    const Repository<Author>& authors_;     // нужен, чтобы показать имя автора
+    std::vector<PublicationPtr> visible_;   // что сейчас показано (после поиска/фильтра)
 public:
     enum Column { ColDelete = 0, ColId, ColType, ColTitle, ColGenre, ColYear, ColAuthor, ColCost,
                   ColDays, ColEdit, ColumnCount };
@@ -23,6 +23,6 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation,
                         int role = Qt::DisplayRole) const override;
 
-    void refresh();                                           
-    void showOnly(const std::vector<PublicationPtr>& items);  
+    void refresh();                                           // показать все издания
+    void showOnly(const std::vector<PublicationPtr>& items);  // показать выборку
 };

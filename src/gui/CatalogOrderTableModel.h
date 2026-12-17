@@ -4,7 +4,7 @@
 #include "core/CatalogOrder.h"
 #include "core/PublishingHouse.h"
 
-
+// Заказы выбранного издания из каталога
 class CatalogOrderTableModel : public QAbstractTableModel {
     Q_OBJECT
     const PublishingHouse& house_;
@@ -16,7 +16,7 @@ public:
 
     explicit CatalogOrderTableModel(const PublishingHouse& house, QObject* parent = nullptr);
 
-    void setPublicationId(int publicationId);   
+    void setPublicationId(int publicationId);   // 0 — ничего не показывать
     void refresh();
 
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;

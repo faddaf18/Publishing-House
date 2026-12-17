@@ -72,7 +72,7 @@ QVariant PrintRequestTableModel::data(const QModelIndex& index, int role) const 
         case ColPlanned:
             return QString::fromStdString(util::isoToRu(r.getPlannedDate())) + (overdue ? " (просрочено)" : "");
     }
-    return {};   
+    return {};   // столбцы кнопок рисует делегат; прогресс рисует ProgressDelegate
 }
 
 QVariant PrintRequestTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

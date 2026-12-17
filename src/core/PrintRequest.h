@@ -5,10 +5,10 @@
 #include <vector>
 #include "PrintShop.h"
 
-
+// Тип переплёта
 enum class BindingType { Perfect, Hardcover, Sewn, Spiral };
-
-
+// Статусы заявки: Заявка создана -> Согласована -> Печатается -> Переплёт -> Готова к выдаче -> Выдана
+// (до готовности заявку можно отменить)
 enum class PrintStatus { New, Approved, Printing, Binding, Ready, Delivered, Cancelled };
 enum class PrintPriority { Normal, Urgent };
 
@@ -22,7 +22,7 @@ inline const char* toString(BindingType b) {
     return "?";
 }
 
-
+// Стоимость переплёта одного экземпляра, BYN
 inline double bindingPricePerCopy(BindingType b) {
     switch (b) {
         case BindingType::Perfect:   return 0.80;
@@ -50,7 +50,7 @@ inline const char* toString(PrintPriority p) {
     return p == PrintPriority::Urgent ? "Срочная" : "Обычная";
 }
 
-
+// В какие статусы можно перейти из данного
 inline std::vector<PrintStatus> allowedNext(PrintStatus s) {
     switch (s) {
         case PrintStatus::New:      return {PrintStatus::Approved, PrintStatus::Cancelled};
@@ -62,7 +62,7 @@ inline std::vector<PrintStatus> allowedNext(PrintStatus s) {
     }
 }
 
-
+// Смета: (приладка + тираж * (страниц * цена страницы + переплёт)) * 1,2 для срочной + доп. расходы
 inline double calcPrintEstimate(const PrintShop& shop, long long copies, int pagesPerCopy, BindingType binding,
                                 PrintPriority priority, double extraCosts) {
     double sum = shop.getSetupFee() +
@@ -71,7 +71,7 @@ inline double calcPrintEstimate(const PrintShop& shop, long long copies, int pag
     return sum + extraCosts;
 }
 
-
+// Срок печати, дней: 7 + тираж/1000 + надбавка за переплёт; срочная заявка — 60 % срока
 inline int calcPrintDays(long long copies, BindingType binding, PrintPriority priority) {
     int days = 7 + static_cast<int>(copies / 1000);
     switch (binding) {
@@ -84,12 +84,12 @@ inline int calcPrintDays(long long copies, BindingType binding, PrintPriority pr
     return days < 3 ? 3 : days;
 }
 
-
-
+// Одно событие в истории заявки. Вместе с событием хранится состояние заявки ДО него:
+// по нему последнее действие можно отменить. prevPrinted = -1 — снимка нет (запись старой версии).
 struct PrintEvent {
-    std::string date;     
-    PrintStatus status;   
-    int employeeId;       
+    std::string date;     // yyyy-MM-dd
+    PrintStatus status;   // статус заявки после события
+    int employeeId;       // кто внёс (0 — не указан)
     std::string note;
     PrintStatus prevStatus = PrintStatus::New;
     long long prevPrinted = -1;
@@ -116,7 +116,7 @@ public:
     int getId() const { return id_; }
     int getPublicationId() const { return publicationId_; }
     int getShopId() const { return shopId_; }
-    int getEmployeeId() const { return employeeId_; }      
+    int getEmployeeId() const { return employeeId_; }      // кто создал заявку
     long long getCopies() const { return copies_; }
     int getPagesPerCopy() const { return pagesPerCopy_; }
     BindingType getBinding() const { return binding_; }
@@ -144,8 +144,8 @@ public:
     void setNote(const std::string& v) { note_ = v; }
     void addEvent(PrintEvent e) { history_.push_back(std::move(e)); }
 
-    
-    
+    // Отмена последнего действия: возвращает статус, напечатанное и доп. расходы, какими они были до него.
+    // Первое событие (создание заявки) отменить нельзя.
     bool canUndo() const { return history_.size() >= 2 && history_.back().prevPrinted >= 0; }
     PrintEvent undoLast() {
         PrintEvent e = history_.back();
@@ -156,16 +156,16 @@ public:
         return e;
     }
 
-    long long totalPages() const { return copies_ * pagesPerCopy_; }   
-    int progressPercent() const;                                  
+    long long totalPages() const { return copies_ * pagesPerCopy_; }   // всего страниц тиража
+    int progressPercent() const;                                  // 0..100
     bool isFinal() const { return status_ == PrintStatus::Delivered || status_ == PrintStatus::Cancelled; }
-    bool isActive() const {   
+    bool isActive() const {   // печать или переплёт ещё не завершены
         return status_ == PrintStatus::New || status_ == PrintStatus::Approved ||
                status_ == PrintStatus::Printing || status_ == PrintStatus::Binding;
     }
 
-    double estimate(const PrintShop& shop) const;   
-    double spent(const PrintShop& shop) const;      
+    double estimate(const PrintShop& shop) const;   // полная смета
+    double spent(const PrintShop& shop) const;      // сколько уже затрачено
 
     bool operator==(const PrintRequest& other) const { return id_ == other.id_; }
 
@@ -175,7 +175,7 @@ public:
 
 using PrintRequestPtr = std::shared_ptr<PrintRequest>;
 
-
+// Все поля заявки, которые можно изменить вручную (PublishingHouse::editPrintRequest)
 struct PrintRequestData {
     int publicationId = 0;
     int shopId = 0;

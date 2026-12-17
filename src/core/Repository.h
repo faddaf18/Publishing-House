@@ -1,5 +1,5 @@
 #pragma once
-
+// Шаблонный репозиторий: хранит объекты по shared_ptr, ищет по id и по предикату
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
@@ -29,7 +29,7 @@ public:
         items_.erase(it);
     }
 
-    
+    // Заменить объект с тем же id (например, издание после смены типа)
     void replaceById(int id, Ptr item) {
         if (!item || item->getId() != id) throw InvalidInputException("объект");
         auto it = std::find_if(items_.begin(), items_.end(), [id](const Ptr& p) { return p->getId() == id; });
@@ -52,7 +52,7 @@ public:
         return result;
     }
 
-    
+    // Cmp принимает два shared_ptr<T>
     template <typename Cmp>
     void sortBy(Cmp cmp) { std::stable_sort(items_.begin(), items_.end(), cmp); }
 

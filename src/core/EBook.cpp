@@ -8,7 +8,7 @@ EBook::EBook(int id, std::string title, std::string genre, int year, int authorI
     : Publication(id, std::move(title), std::move(genre), year, authorId),
       fileSizeMb_(fileSizeMb), format_(format) {}
 
-
+// Условная формула (BYN): вёрстка + обработка файла + надбавка за формат
 double EBook::calculateCost() const {
     double formatFee = 0.0;
     switch (format_) {

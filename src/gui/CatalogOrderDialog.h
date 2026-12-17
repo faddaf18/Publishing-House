@@ -6,7 +6,7 @@ class QLabel;
 class QLineEdit;
 class QSpinBox;
 
-
+// Заказ экземпляров из каталога: покупатель и количество (не больше, чем есть на складе)
 class CatalogOrderDialog : public QDialog {
     Q_OBJECT
     double price_;

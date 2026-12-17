@@ -30,7 +30,7 @@ QVariant PrintShopTableModel::data(const QModelIndex& index, int role) const {
             return n;
         }
     }
-    return {};   
+    return {};   // столбцы кнопок рисует делегат
 }
 
 QVariant PrintShopTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

@@ -7,9 +7,9 @@
 class AuthorTableModel : public QAbstractTableModel {
     Q_OBJECT
     const Repository<Author>& repo_;
-    std::vector<AuthorPtr> visible_;   
+    std::vector<AuthorPtr> visible_;   // что сейчас показано (после поиска)
 public:
-    
+    // Первый столбец — кнопка «Удалить» (слева), последний — «Изменить» (справа)
     enum Column { ColDelete = 0, ColId, ColLast, ColFirst, ColMiddle, ColEmail, ColPhone, ColEdit,
                   ColumnCount };
 
@@ -21,6 +21,6 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation,
                         int role = Qt::DisplayRole) const override;
 
-    void refresh();                                       
-    void showOnly(const std::vector<AuthorPtr>& items);   
+    void refresh();                                       // показать всех авторов
+    void showOnly(const std::vector<AuthorPtr>& items);   // показать выборку
 };

@@ -7,7 +7,7 @@
 class GenreTableModel : public QAbstractTableModel {
     Q_OBJECT
     const Repository<Genre>& repo_;
-    const Repository<Publication>& publications_;   
+    const Repository<Publication>& publications_;   // для подсчёта изданий жанра
 public:
     enum Column { ColDelete = 0, ColId, ColName, ColUsage, ColEdit, ColumnCount };
 

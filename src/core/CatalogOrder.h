@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-
+// Заказ экземпляров из каталога: Новый -> Оплачен -> Выдан покупателю (или Отменён)
 enum class OrderStatus { New, Paid, Shipped, Cancelled };
 
 inline const char* toString(OrderStatus s) {
@@ -29,10 +29,10 @@ class CatalogOrder {
     int id_ = 0, publicationId_ = 0;
     std::string customer_;
     int quantity_ = 0;
-    double unitPrice_ = 0;       
-    std::string date_;           
+    double unitPrice_ = 0;       // цена экземпляра на момент заказа
+    std::string date_;           // yyyy-MM-dd
     OrderStatus status_ = OrderStatus::New;
-    int employeeId_ = 0;         
+    int employeeId_ = 0;         // сотрудник, оформивший заказ
 public:
     CatalogOrder() = default;
     CatalogOrder(int id, int publicationId, std::string customer, int quantity, double unitPrice,

@@ -10,7 +10,7 @@ Author::Author(int id, std::string lastName, std::string firstName, std::string 
                std::string email, std::string phone)
     : id_(id), lastName_(std::move(lastName)), firstName_(std::move(firstName)),
       middleName_(std::move(middleName)), email_(std::move(email)),
-      phone_(util::formatPhone(phone)) {}   
+      phone_(util::formatPhone(phone)) {}   // любой распознанный номер хранится в одном формате
 
 std::string Author::getFullName() const {
     std::string full = lastName_ + " " + firstName_;
@@ -49,7 +49,7 @@ std::strong_ordering Author::operator<=>(const Author& other) const {
     return id_ <=> other.id_;
 }
 
-
+// Формат: id "фамилия" "имя" "отчество" "email" "телефон"
 std::ostream& operator<<(std::ostream& os, const Author& a) {
     return os << a.id_ << ' ' << std::quoted(a.lastName_) << ' ' << std::quoted(a.firstName_)
               << ' ' << std::quoted(a.middleName_) << ' ' << std::quoted(a.email_) << ' '

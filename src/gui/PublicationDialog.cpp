@@ -85,7 +85,7 @@ PublicationDialog::PublicationDialog(const Repository<Author>& authors,
     updateTypeFields();
     setMinimumWidth(380);
 
-    if (existing) {   
+    if (existing) {   // изменение: заполняем поля текущими значениями
         setWindowTitle("Изменение издания");
         titleEdit_->setText(QString::fromStdString(existing->getTitle()));
         int genreIndex = genreBox_->findText(QString::fromStdString(existing->getGenre()));
@@ -112,7 +112,7 @@ PublicationDialog::PublicationDialog(const Repository<Author>& authors,
                                 "на печать, где печать ещё не начата.");
         note->setWordWrap(true);
         note->setStyleSheet("color: #6B5B4B;");
-        static_cast<QVBoxLayout*>(this->layout())->insertWidget(1, note);   
+        static_cast<QVBoxLayout*>(this->layout())->insertWidget(1, note);   // перед кнопками
     }
 }
 
@@ -121,7 +121,7 @@ void PublicationDialog::setRowVisible(QWidget* field, bool visible) {
     if (QWidget* label = form_->labelForField(field)) label->setVisible(visible);
 }
 
-
+// Показываем только те поля, которые относятся к выбранному типу издания
 void PublicationDialog::updateTypeFields() {
     const bool isPrint = typeBox_->currentIndex() == 0;
     for (QWidget* w : std::initializer_list<QWidget*>{pagesSpin_, coverBox_, printRunSpin_})

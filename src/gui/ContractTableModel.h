@@ -5,8 +5,8 @@
 #include "core/Employee.h"
 #include "core/Repository.h"
 
-
-
+// Одна модель для двух таблиц: «Договоры» (все, с кнопками) и «Мои договоры» (только договоры
+// вошедшего сотрудника, без кнопок)
 class ContractTableModel : public QAbstractTableModel {
     Q_OBJECT
 public:
@@ -26,8 +26,8 @@ public:
     ContractTableModel(const Repository<Contract>& repo, const Repository<Employee>& employees,
                        Mode mode = All, QObject* parent = nullptr);
 
-    int columnOf(Column column) const;       
-    void setEmployeeId(int employeeId);      
+    int columnOf(Column column) const;       // номер столбца в этой модели или -1
+    void setEmployeeId(int employeeId);      // для режима Mine; сразу обновляет таблицу
 
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
     int columnCount(const QModelIndex& parent = QModelIndex()) const override;

@@ -1,12 +1,13 @@
 #pragma once
-
+// Система исключений (см. диаграмму: PublishingException и четыре наследника)
 #include <stdexcept>
 #include <utility>
 #include <string>
 
 class PublishingException : public std::runtime_error {
-protected:
+private:
     std::string message_;
+
 public:
     explicit PublishingException(std::string message)
         : std::runtime_error(message), message_(std::move(message)) {}

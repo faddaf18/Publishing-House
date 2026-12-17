@@ -5,7 +5,7 @@
 
 class QLineEdit;
 
-
+// Диалог для добавления или переименования жанра
 class GenreDialog : public QDialog {
     Q_OBJECT
     QLineEdit* nameEdit_;

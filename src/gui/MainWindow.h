@@ -3,7 +3,6 @@
 #include <QList>
 #include <QMainWindow>
 #include <QMap>
-#include <QString>
 #include <functional>
 #include <memory>
 #include "core/Employee.h"
@@ -31,12 +30,12 @@ class CatalogOrderTableModel;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
-    
+    // Порядок важен: сначала данные, потом модели, которые на них ссылаются
     std::unique_ptr<PublishingHouse> house_;
     std::unique_ptr<FileStorage> storage_;
-    EmployeePtr employee_;      
-    bool dirty_ = false;        
-    bool loadFailed_ = false;   
+    EmployeePtr employee_;      // вошедший сотрудник; nullptr — гость (только просмотр)
+    bool dirty_ = false;        // есть несохранённые изменения
+    bool loadFailed_ = false;   // при запуске файлы данных оказались повреждены
 
     AuthorTableModel* authorModel_;
     PublicationTableModel* publicationModel_;
@@ -60,7 +59,7 @@ class MainWindow : public QMainWindow {
     QTextBrowser* statsView_;
     QTableWidget* staffTable_ = nullptr;
     QTableWidget* submissionsTable_ = nullptr;
-    QListWidget* catalogList_;          
+    QListWidget* catalogList_;          // каталог: карточки с обложками
     QLabel* catalogCoverLabel_;
     QLabel* catalogInfoLabel_;
     QTableView* catalogOrderView_;
@@ -82,30 +81,11 @@ class MainWindow : public QMainWindow {
     QLabel* myInfoLabel_;
     QLabel* userLabel_;
 
-    QList<QWidget*> editOnlyWidgets_;   
+    QList<QWidget*> editOnlyWidgets_;   // элементы, недоступные гостю
     QAction* saveAct_;
     QAction* samplesAct_;
 
     void buildUi();
-    void buildMenu();
-    void buildAuthorTab();
-    void buildPublicationTab();
-    void buildContractTab();
-    void buildMyContractsTab();
-    void buildPrintTab();
-    void buildCatalogTab();
-    void buildReferenceTabs();
-    void buildProposalTab();
-    void buildReviewTab();
-    void refreshSubmissions();
-    QString selectedSubmissionPath() const;
-    void openSelectedSubmission();
-    void changeSubmissionStatus(bool approved);
-    void deleteRejectedSubmissions();
-    void buildStaffTab();
-    QWidget* buildNavigation();
-    void setupContextMenus();
-    void buildMainLayout(QWidget* navigation);
     QTableView* createView(QAbstractItemModel* model, int stretchColumn);
     void addRowButton(QTableView* view, int column, const QString& text,
                       std::function<void(int)> action);
@@ -114,21 +94,21 @@ class MainWindow : public QMainWindow {
     void updateMyInfo();
     void refreshStats();
 
-    void refreshAll();      
-    void refreshGenres();   
-    void applyFilters();    
-    void applyPrintFilters();   
+    void refreshAll();      // обновить все таблицы и сбросить поиск
+    void refreshGenres();   // список жанров для фильтра изданий
+    void applyFilters();    // показать издания с учётом поиска и жанра
+    void applyPrintFilters();   // показать заявки с учётом поиска и статуса
     void sortPublicationsFromUi();
     void sortContractsFromUi();
     void sortPrintFromUi();
 
-    static int selectedId(QTableView* view);   
-    int currentContractId() const;             
+    static int selectedId(QTableView* view);   // id записи выбранной строки или -1
+    int currentContractId() const;             // договор, выбранный на текущей вкладке
     void showError(const PublishingException& e);
 
     void markDirty();
-    bool saveData();    
-    bool maybeSave();   
+    bool saveData();    // записать данные и состояние окна; false при ошибке
+    bool maybeSave();   // спросить «Сохранить?»; false, если пользователь нажал «Отмена»
     void saveUiState();
     void restoreUiState();
 
@@ -136,7 +116,7 @@ class MainWindow : public QMainWindow {
                    const QString& defaultName, const QString& title);
     void exportCsv(QTableView* view, const QString& defaultName);
 
-    
+    // действия (id — идентификатор записи)
     void addAuthor();
     void editAuthor(int id);
     void deleteAuthor(int id);
@@ -162,7 +142,7 @@ class MainWindow : public QMainWindow {
     void deletePrintRequest(int id);
     void openTracking(int id);
     void savePrintOrderPdf(int id);
-    
+    // каталог напечатанных изданий
     void refreshCatalog();
     void showCatalogDetails(int publicationId);
     int selectedCatalogId() const;
@@ -184,6 +164,6 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
-    bool login();               
-    void showNotifications();   
+    bool login();               // окно входа; false, если пользователь выбрал «Выход»
+    void showNotifications();   // что требует внимания: просрочки, истекающие договоры, подписи
 };

@@ -21,7 +21,7 @@ PrintProgressDialog::PrintProgressDialog(long long printed, long long total, QWi
     bar_ = new QProgressBar;
     bar_->setRange(0, 100);
 
-    spin_ = new QDoubleSpinBox;   
+    spin_ = new QDoubleSpinBox;   // double точно хранит целые до 2^53, этого хватает для любого тиража
     spin_->setDecimals(0);
     spin_->setRange(0.0, static_cast<double>(total_));
     spin_->setSingleStep(static_cast<double>(total_ >= 1000 ? total_ / 1000 : 1));
@@ -30,7 +30,7 @@ PrintProgressDialog::PrintProgressDialog(long long printed, long long total, QWi
     spin_->setValue(static_cast<double>(printed));
     connect(spin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) { updateInfo(); });
 
-    
+    // сетка кнопок: в каждом столбце «+N %» стоит над «−N %»
     auto* grid = new QGridLayout;
     grid->addWidget(new QLabel("Добавить:"), 0, 0);
     grid->addWidget(new QLabel("Убавить:"), 1, 0);
@@ -75,7 +75,7 @@ long long PrintProgressDialog::printedPages() const {
 
 void PrintProgressDialog::shiftByPercent(int percent) {
     const double delta = static_cast<double>(total_) * percent / 100.0;
-    spin_->setValue(std::round(spin_->value() + delta));   
+    spin_->setValue(std::round(spin_->value() + delta));   // выход за 0 и за тираж отсекает сам счётчик
 }
 
 void PrintProgressDialog::updateInfo() {

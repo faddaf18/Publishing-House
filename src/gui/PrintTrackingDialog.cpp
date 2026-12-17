@@ -159,7 +159,7 @@ void PrintTrackingDialog::changeProgress() {
         const auto r = house_.printRequests().findById(requestId_);
         PrintProgressDialog dialog(r->getPrintedPages(), r->totalPages(), this);
         if (dialog.exec() != QDialog::Accepted) return;
-        if (dialog.printedPages() == r->getPrintedPages()) return;   
+        if (dialog.printedPages() == r->getPrintedPages()) return;   // значение не изменилось
         house_.updatePrintProgress(requestId_, dialog.printedPages(), employeeId_, util::todayIso());
         emit changed();
         refresh();
@@ -185,7 +185,7 @@ void PrintTrackingDialog::changeExtra() {
     }
 }
 
-
+// Отмена последнего действия: статус, ход печати и расходы возвращаются к прежним значениям
 void PrintTrackingDialog::undoLastAction() {
     try {
         const auto r = house_.printRequests().findById(requestId_);

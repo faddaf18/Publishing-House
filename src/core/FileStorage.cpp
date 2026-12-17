@@ -21,7 +21,7 @@
 namespace fs = std::filesystem;
 
 namespace {
-
+// Строка UTF-8 -> путь. Без этого на Windows кириллица в пути читается как ANSI и файл не открывается.
 fs::path toPath(const std::string& utf8) {
     return fs::path(std::u8string(utf8.begin(), utf8.end()));
 }
@@ -55,7 +55,7 @@ std::string FileStorage::coverFile(int publicationId) const {
     return coversDir_ + "/publication_" + std::to_string(publicationId) + ".png";
 }
 
-
+// Запись: по одному объекту в строке, через operator<<
 template <typename T>
 void FileStorage::save(const Repository<T>& repo, const std::string& fileName) const {
     std::ofstream out(toPath(fileName), std::ios::trunc);
@@ -64,8 +64,8 @@ void FileStorage::save(const Repository<T>& repo, const std::string& fileName) c
     if (!out) throw PublishingException("Ошибка записи в файл: " + fileName);
 }
 
-
-
+// Чтение: строка за строкой. Отсутствующий файл = пустой репозиторий.
+// Для Publication нужна фабрика (readPublication), для остальных — operator>>.
 template <typename T>
 void FileStorage::load(Repository<T>& repo, const std::string& fileName) const {
     std::ifstream in(toPath(fileName));
@@ -90,7 +90,7 @@ void FileStorage::load(Repository<T>& repo, const std::string& fileName) const {
     }
 }
 
-
+// Определяем тип по первому слову строки, создаём объект и читаем его целиком
 PublicationPtr FileStorage::readPublication(std::istream& is) const {
     auto start = is.tellg();
     std::string tag;
@@ -109,10 +109,73 @@ PublicationPtr FileStorage::readPublication(std::istream& is) const {
     return p;
 }
 
+void FileStorage::savePrintHistory(const PublishingHouse& house) const {
+    std::ofstream out(toPath(printHistoryFile_), std::ios::trunc);
+    if (!out) throw PublishingException("Не удалось открыть файл для записи: " + printHistoryFile_);
+
+    for (const auto& request : house.printRequests_) {
+        for (const auto& event : request->getHistory()) {
+            out << request->getId() << ' ' << std::quoted(event.date) << ' '
+                << static_cast<int>(event.status) << ' ' << event.employeeId << ' '
+                << std::quoted(event.note) << ' ' << static_cast<int>(event.prevStatus) << ' '
+                << event.prevPrinted << ' ' << event.prevExtra << '\n';
+        }
+    }
+    if (!out) throw PublishingException("Ошибка записи в файл: " + printHistoryFile_);
+}
+
+void FileStorage::saveSignatures(const PublishingHouse& house) const {
+    std::error_code error;
+    fs::remove_all(toPath(signaturesDir_), error);
+    bool directoryCreated = false;
+
+    for (const auto& contract : house.contracts_) {
+        const std::pair<const char*, const std::string*> signatures[] = {
+            {"author", &contract->getAuthorSignature()},
+            {"employee", &contract->getEmployeeSignature()}
+        };
+        for (const auto& [owner, data] : signatures) {
+            if (data->empty()) continue;
+            if (!directoryCreated) {
+                fs::create_directories(toPath(signaturesDir_), error);
+                if (error) throw PublishingException("Не удалось создать папку: " + signaturesDir_);
+                directoryCreated = true;
+            }
+            const std::string fileName = signatureFile(contract->getId(), owner);
+            std::ofstream out(toPath(fileName), std::ios::binary | std::ios::trunc);
+            if (!out) throw PublishingException("Не удалось записать подпись: " + fileName);
+            out.write(data->data(), static_cast<std::streamsize>(data->size()));
+            if (!out) throw PublishingException("Ошибка записи подписи: " + fileName);
+        }
+    }
+}
+
+void FileStorage::saveCovers(const PublishingHouse& house) const {
+    std::error_code error;
+    fs::remove_all(toPath(coversDir_), error);
+    bool directoryCreated = false;
+
+    for (const auto& item : house.catalogItems_) {
+        if (!item->hasCover()) continue;
+        if (!directoryCreated) {
+            fs::create_directories(toPath(coversDir_), error);
+            if (error) throw PublishingException("Не удалось создать папку: " + coversDir_);
+            directoryCreated = true;
+        }
+        const std::string fileName = coverFile(item->getPublicationId());
+        std::ofstream out(toPath(fileName), std::ios::binary | std::ios::trunc);
+        if (!out) throw PublishingException("Не удалось записать обложку: " + fileName);
+        const std::string& cover = item->getCover();
+        out.write(cover.data(), static_cast<std::streamsize>(cover.size()));
+        if (!out) throw PublishingException("Ошибка записи обложки: " + fileName);
+    }
+}
+
 void FileStorage::saveAll(const PublishingHouse& house) const {
-    std::error_code ec;
-    fs::create_directories(toPath(dataDir_), ec);
-    if (ec) throw PublishingException("Не удалось создать папку: " + dataDir_);
+    std::error_code error;
+    fs::create_directories(toPath(dataDir_), error);
+    if (error) throw PublishingException("Не удалось создать папку: " + dataDir_);
+
     save(house.authors_, authorsFile_);
     save(house.employees_, employeesFile_);
     save(house.genres_, genresFile_);
@@ -122,57 +185,14 @@ void FileStorage::saveAll(const PublishingHouse& house) const {
     save(house.printRequests_, printRequestsFile_);
     save(house.catalogItems_, catalogFile_);
     save(house.catalogOrders_, ordersFile_);
-    {   
-        std::ofstream out(toPath(printHistoryFile_), std::ios::trunc);
-        if (!out) throw PublishingException("Не удалось открыть файл для записи: " + printHistoryFile_);
-        for (const auto& r : house.printRequests_)
-            for (const auto& e : r->getHistory())
-                out << r->getId() << ' ' << std::quoted(e.date) << ' ' << static_cast<int>(e.status) << ' '
-                    << e.employeeId << ' ' << std::quoted(e.note) << ' ' << static_cast<int>(e.prevStatus) << ' '
-                    << e.prevPrinted << ' ' << e.prevExtra << '\n';
-        if (!out) throw PublishingException("Ошибка записи в файл: " + printHistoryFile_);
-    }
 
-    
-    fs::remove_all(toPath(signaturesDir_), ec);
-    bool dirCreated = false;
-    for (const auto& c : house.contracts_) {
-        const std::pair<const char*, const std::string*> parts[] = {
-            {"author", &c->getAuthorSignature()}, {"employee", &c->getEmployeeSignature()}};
-        for (const auto& [who, data] : parts) {
-            if (data->empty()) continue;
-            if (!dirCreated) {
-                fs::create_directories(toPath(signaturesDir_), ec);
-                if (ec) throw PublishingException("Не удалось создать папку: " + signaturesDir_);
-                dirCreated = true;
-            }
-            const std::string file = signatureFile(c->getId(), who);
-            std::ofstream out(toPath(file), std::ios::binary | std::ios::trunc);
-            if (!out) throw PublishingException("Не удалось записать подпись: " + file);
-            out.write(data->data(), static_cast<std::streamsize>(data->size()));
-        }
-    }
-
-    
-    fs::remove_all(toPath(coversDir_), ec);
-    bool coversDirCreated = false;
-    for (const auto& item : house.catalogItems_) {
-        if (!item->hasCover()) continue;
-        if (!coversDirCreated) {
-            fs::create_directories(toPath(coversDir_), ec);
-            if (ec) throw PublishingException("Не удалось создать папку: " + coversDir_);
-            coversDirCreated = true;
-        }
-        const std::string file = coverFile(item->getPublicationId());
-        std::ofstream out(toPath(file), std::ios::binary | std::ios::trunc);
-        if (!out) throw PublishingException("Не удалось записать обложку: " + file);
-        out.write(item->getCover().data(), static_cast<std::streamsize>(item->getCover().size()));
-    }
+    savePrintHistory(house);
+    saveSignatures(house);
+    saveCovers(house);
 }
 
-
 void FileStorage::loadAll(PublishingHouse& house) const {
-    
+    // Сначала читаем во временные репозитории: при ошибке данные в программе не портятся
     Repository<Author> authors;
     Repository<Employee> employees;
     Repository<Genre> genres;
@@ -201,7 +221,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
             throw FileCorruptedException(printRequestsFile_);
         }
     }
-    {   
+    {   // история заявок
         std::ifstream hist(toPath(printHistoryFile_));
         std::string hline;
         while (hist && std::getline(hist, hline)) {
@@ -212,7 +232,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
             if (!(hs >> requestId >> std::quoted(date) >> status >> employeeId >> std::quoted(note)) ||
                 status < 0 || status > 6)
                 throw FileCorruptedException(printHistoryFile_);
-            
+            // снимок состояния «до действия» нужен для отмены; в файлах старой версии его нет
             int prevStatus = 0;
             long long prevPrinted = -1;
             double prevExtra = 0;
@@ -230,7 +250,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
         }
     }
 
-    
+    // Договоры: id автора и издания заменяем указателями; сотрудник и подписи — необязательные
     std::ifstream in(toPath(contractsFile_));
     std::string line;
     while (in && std::getline(in, line)) {
@@ -244,7 +264,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
             status < 0 || status > 4)
             throw FileCorruptedException(contractsFile_);
         int employeeId = 0;
-        if (!(iss >> employeeId)) employeeId = 0;   
+        if (!(iss >> employeeId)) employeeId = 0;   // файлы старой версии без этого поля
         try {
             auto author = authors.findById(authorId);
             auto publication = publications.findById(publicationId);
@@ -259,7 +279,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
         }
     }
 
-    
+    // Подписи: файл есть — подпись есть
     auto readBinary = [](const std::string& file) {
         std::ifstream f(toPath(file), std::ios::binary);
         if (!f) return std::string();
@@ -269,7 +289,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
         c->setSignatures(readBinary(signatureFile(c->getId(), "author")),
                          readBinary(signatureFile(c->getId(), "employee")));
 
-    
+    // каталог: карточки, обложки и заказы
     Repository<CatalogItem> catalogItems;
     Repository<CatalogOrder> catalogOrders;
     load(catalogItems, catalogFile_);
@@ -297,7 +317,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
     house.printRequests_ = std::move(requests);
     house.catalogItems_ = std::move(catalogItems);
     house.catalogOrders_ = std::move(catalogOrders);
-    house.ensureReferenceData();   
+    house.ensureReferenceData();   // сотрудники и жанры по умолчанию для данных старой версии
 }
 
 void FileStorage::saveEmployees(const PublishingHouse& house) const {
@@ -310,7 +330,7 @@ void FileStorage::saveEmployees(const PublishingHouse& house) const {
 void FileStorage::loadEmployees(PublishingHouse& house) const {
     Repository<Employee> employees;
     load(employees, employeesFile_);
-    if (employees.size() == 0) return;   
+    if (employees.size() == 0) return;   // файла нет или он пуст
     house.employees_ = std::move(employees);
     house.ensureReferenceData();
 }

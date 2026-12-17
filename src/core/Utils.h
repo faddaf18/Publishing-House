@@ -1,6 +1,5 @@
 #pragma once
-
-#include <chrono>
+// Небольшие вспомогательные функции (без Qt)
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -10,7 +9,7 @@
 
 namespace util {
 
-
+// Текущая дата в формате yyyy-MM-dd (строки в таком формате сравниваются как даты)
 inline std::string todayIso() {
     std::time_t t = std::time(nullptr);
     std::tm tm{};
@@ -24,8 +23,8 @@ inline std::string todayIso() {
     return buf;
 }
 
-
-
+// Приведение UTF-8 строки к нижнему регистру (латиница и кириллица),
+// чтобы поиск по названию не зависел от регистра.
 inline std::string toLowerUtf8(const std::string& s) {
     std::string out;
     out.reserve(s.size());
@@ -36,8 +35,8 @@ inline std::string toLowerUtf8(const std::string& s) {
             ++i;
         } else if ((c & 0xE0) == 0xC0 && i + 1 < s.size()) {
             unsigned cp = ((c & 0x1Fu) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3Fu);
-            if (cp >= 0x0410 && cp <= 0x042F) cp += 0x20;        
-            else if (cp >= 0x0400 && cp <= 0x040F) cp += 0x50;   
+            if (cp >= 0x0410 && cp <= 0x042F) cp += 0x20;        // А-Я -> а-я
+            else if (cp >= 0x0400 && cp <= 0x040F) cp += 0x50;   // Ё и др.
             out += static_cast<char>(0xC0 | (cp >> 6));
             out += static_cast<char>(0x80 | (cp & 0x3F));
             i += 2;
@@ -50,9 +49,9 @@ inline std::string toLowerUtf8(const std::string& s) {
 }
 
 
-
-
-
+// Допустимое имя/фамилия/отчество/жанр: только буквы (латиница и кириллица), пробел,
+// дефис и апостроф. Разделитель обязан стоять между буквами (не в начале, не в конце,
+// не два подряд). Длина — до maxLen символов.
 inline bool isValidName(const std::string& s, std::size_t maxLen = 40) {
     if (s.empty()) return false;
     bool prevLetter = false;
@@ -68,7 +67,7 @@ inline bool isValidName(const std::string& s, std::size_t maxLen = 40) {
             cp = ((c & 0x1Fu) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3Fu);
             i += 2;
         } else {
-            return false;   
+            return false;   // любые другие символы недопустимы
         }
         ++count;
         const bool letter = (cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z') ||
@@ -85,17 +84,15 @@ inline bool isValidName(const std::string& s, std::size_t maxLen = 40) {
     return prevLetter && count <= maxLen;
 }
 
-
+// Название издания: не пусто, не длиннее maxLen байт, без управляющих символов
 inline bool isValidTitle(const std::string& s, std::size_t maxLen = 300) {
     if (s.empty() || s.size() > maxLen) return false;
-    for (char value : s) {
-        const auto character = static_cast<unsigned char>(value);
-        if (character < 0x20 || character == 0x7F) return false;
-    }
+    for (unsigned char c : s)
+        if (c < 0x20 || c == 0x7F) return false;
     return true;
 }
 
-
+// ---------- Пароли: SHA-256 ----------
 inline std::string sha256Hex(const std::string& data) {
     static const std::uint32_t k[64] = {
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -117,16 +114,14 @@ inline std::string sha256Hex(const std::string& data) {
     auto rotr = [](std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); };
     for (std::size_t chunk = 0; chunk < msg.size(); chunk += 64) {
         std::uint32_t w[64];
-        for (std::size_t i = 0; i < 16; ++i) {
-            const std::size_t offset = chunk + 4U * i;
-            w[i] = (static_cast<std::uint32_t>(msg[offset]) << 24) |
-                   (static_cast<std::uint32_t>(msg[offset + 1]) << 16) |
-                   (static_cast<std::uint32_t>(msg[offset + 2]) << 8) |
-                   static_cast<std::uint32_t>(msg[offset + 3]);
-        }
-        for (std::size_t i = 16; i < 64; ++i) {
-            const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-            const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        for (int i = 0; i < 16; ++i)
+            w[i] = (static_cast<std::uint32_t>(msg[chunk + 4 * i]) << 24) |
+                   (static_cast<std::uint32_t>(msg[chunk + 4 * i + 1]) << 16) |
+                   (static_cast<std::uint32_t>(msg[chunk + 4 * i + 2]) << 8) |
+                   static_cast<std::uint32_t>(msg[chunk + 4 * i + 3]);
+        for (int i = 16; i < 64; ++i) {
+            std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+            std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
             w[i] = w[i - 16] + s0 + w[i - 7] + s1;
         }
         std::uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
@@ -150,14 +145,14 @@ inline std::string sha256Hex(const std::string& data) {
     return out;
 }
 
-
+// В базе хранится не пароль, а хеш от пары «логин:пароль»
 inline std::string hashPassword(const std::string& login, const std::string& password) {
     return sha256Hex(login + ":" + password);
 }
 
-
-
-
+// ---------- Телефон: всегда один формат «+375 29 123-45-67» ----------
+// Принимает «+375291234567», «80291234567», «291234567», «375 (29) 123-45-67» и т. п.
+// Возвращает пустую строку, если это не белорусский номер из 9 национальных цифр.
 inline std::string normalizePhone(const std::string& s) {
     std::string digits;
     for (char c : s) {
@@ -173,7 +168,7 @@ inline std::string normalizePhone(const std::string& s) {
            national.substr(5, 2) + "-" + national.substr(7, 2);
 }
 
-
+// Для отображения: если номер распознан — единый формат, иначе строка без изменений
 inline std::string formatPhone(const std::string& s) {
     std::string n = normalizePhone(s);
     return n.empty() ? s : n;
@@ -181,7 +176,7 @@ inline std::string formatPhone(const std::string& s) {
 
 inline bool isValidPhone(const std::string& s) { return !normalizePhone(s).empty(); }
 
-
+// ---------- Email: name@domain.xx ----------
 inline bool isValidEmail(const std::string& s) {
     const std::size_t at = s.find('@');
     if (at == std::string::npos || at == 0 || s.find('@', at + 1) != std::string::npos) return false;
@@ -205,9 +200,9 @@ inline bool isValidEmail(const std::string& s) {
     return true;
 }
 
-
+// ---------- Логин сотрудника ----------
 inline bool isValidLogin(const std::string& s) {
-    if (s.empty() || s.size() > 60) return false; 
+    if (s.empty() || s.size() > 60) return false; // до 30 символов Unicode (UTF-8 может занимать несколько байт)
     for (std::size_t i = 0; i < s.size();) {
         const unsigned char c = static_cast<unsigned char>(s[i]);
         if (c < 0x80) {
@@ -216,7 +211,7 @@ inline bool isValidLogin(const std::string& s) {
             ++i;
             continue;
         }
-        
+        // Разрешаем корректные многобайтовые символы UTF-8 (кириллица и другие алфавиты).
         std::size_t count = (c >= 0xC2 && c <= 0xDF) ? 2 :
                             (c >= 0xE0 && c <= 0xEF) ? 3 :
                             (c >= 0xF0 && c <= 0xF4) ? 4 : 0;
@@ -228,7 +223,7 @@ inline bool isValidLogin(const std::string& s) {
     return true;
 }
 
-
+// ---------- Даты (формат yyyy-MM-dd) ----------
 inline bool parseIsoDate(const std::string& s, int& y, int& m, int& d) {
     if (s.size() != 10 || s[4] != '-' || s[7] != '-') return false;
     for (std::size_t i : {0u, 1u, 2u, 3u, 5u, 6u, 8u, 9u})
@@ -236,14 +231,10 @@ inline bool parseIsoDate(const std::string& s, int& y, int& m, int& d) {
     y = std::stoi(s.substr(0, 4));
     m = std::stoi(s.substr(5, 2));
     d = std::stoi(s.substr(8, 2));
-    if (y < 1 || m < 1 || m > 12 || d < 1 || d > 31) return false;
-    const std::chrono::year_month_day date{
-        std::chrono::year{y}, std::chrono::month{static_cast<unsigned>(m)},
-        std::chrono::day{static_cast<unsigned>(d)}};
-    return date.ok();
+    return m >= 1 && m <= 12 && d >= 1 && d <= 31;
 }
 
-
+// Число дней от 1970-01-01 (алгоритм «days from civil»)
 inline long daysFromCivil(int y, int m, int d) {
     y -= m <= 2;
     const long era = (y >= 0 ? y : y - 399) / 400;
@@ -253,20 +244,20 @@ inline long daysFromCivil(int y, int m, int d) {
     return era * 146097 + static_cast<long>(doe) - 719468;
 }
 
-
+// Сколько дней от даты a до даты b (отрицательно, если b раньше a); 0 при ошибке формата
 inline long daysBetween(const std::string& a, const std::string& b) {
     int y1, m1, d1, y2, m2, d2;
     if (!parseIsoDate(a, y1, m1, d1) || !parseIsoDate(b, y2, m2, d2)) return 0;
     return daysFromCivil(y2, m2, d2) - daysFromCivil(y1, m1, d1);
 }
 
-
+// 2022-02-01 -> 01.02.2022
 inline std::string isoToRu(const std::string& s) {
     if (s.size() != 10) return s;
     return s.substr(8, 2) + "." + s.substr(5, 2) + "." + s.substr(0, 4);
 }
 
-
+// 1200 -> «1 200,00»
 inline std::string formatMoney(double v) {
     char buf[64];
     std::snprintf(buf, sizeof(buf), "%.2f", v < 0 ? -v : v);
@@ -280,7 +271,7 @@ inline std::string formatMoney(double v) {
     return std::string(v < 0 ? "-" : "") + out + "," + frac;
 }
 
-
+// Дата, сдвинутая на n дней (n может быть отрицательным)
 inline void civilFromDays(long z, int& y, int& m, int& d) {
     z += 719468;
     const long era = (z >= 0 ? z : z - 146096) / 146097;
@@ -303,7 +294,7 @@ inline std::string addDays(const std::string& iso, long n) {
     return buf;
 }
 
-
+// Экранирование текста для вставки в HTML (отчёты и PDF)
 inline std::string htmlEscape(const std::string& s) {
     std::string out;
     for (char c : s) {
@@ -318,4 +309,4 @@ inline std::string htmlEscape(const std::string& s) {
     return out;
 }
 
-} 
+} // namespace util

@@ -17,7 +17,7 @@ LoginDialog::LoginDialog(PublishingHouse& house, std::function<void()> persist, 
     setWindowTitle("Вход в систему");
 
     auto* title = new QLabel("Книжное издательство");
-    title->setObjectName("brand");   
+    title->setObjectName("brand");   // оформление берётся из темы «Классика»
     title->setAlignment(Qt::AlignCenter);
 
     loginEdit_ = new QLineEdit(lastLogin);

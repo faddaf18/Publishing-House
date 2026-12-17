@@ -3,7 +3,7 @@
 #include <istream>
 #include <ostream>
 
-
+// Формат: id "название" "город" "адрес" цена_за_страницу приладка
 std::ostream& operator<<(std::ostream& os, const PrintShop& s) {
     return os << s.id_ << ' ' << std::quoted(s.name_) << ' ' << std::quoted(s.city_) << ' '
               << std::quoted(s.address_) << ' ' << s.pricePerPage_ << ' ' << s.setupFee_;

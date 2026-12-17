@@ -6,11 +6,11 @@
 
 class QLineEdit;
 
-
+// Регистрация нового пользователя издательства
 class RegisterDialog : public QDialog {
     Q_OBJECT
     PublishingHouse& house_;
-    std::function<void()> persist_;   
+    std::function<void()> persist_;   // сохраняет список сотрудников сразу после регистрации
     EmployeePtr employee_;
     QLineEdit* lastEdit_;
     QLineEdit* firstEdit_;

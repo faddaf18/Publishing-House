@@ -3,7 +3,7 @@
 #include <istream>
 #include <ostream>
 
-
+// Формат: id "название"
 std::ostream& operator<<(std::ostream& os, const Genre& g) {
     return os << g.id_ << ' ' << std::quoted(g.name_);
 }

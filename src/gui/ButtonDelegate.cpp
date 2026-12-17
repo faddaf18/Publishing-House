@@ -10,7 +10,7 @@ ButtonDelegate::ButtonDelegate(QString text, QObject* parent)
 
 void ButtonDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                            const QModelIndex& index) const {
-    QStyledItemDelegate::paint(painter, option, index);   
+    QStyledItemDelegate::paint(painter, option, index);   // фон строки (выделение, чередование)
 
     QStyleOptionButton button;
     button.rect = option.rect.adjusted(3, 2, -3, -2);

@@ -21,7 +21,7 @@ bool PdfExporter::exportHtml(const QString& html, const QMap<QString, QByteArray
     }
     document.setHtml(html);
 
-    QFile::remove(path);   
+    QFile::remove(path);   // старый файл с тем же именем заменяется
     {
         QPdfWriter writer(path);
         writer.setPageSize(QPageSize(QPageSize::A4));
@@ -29,7 +29,7 @@ bool PdfExporter::exportHtml(const QString& html, const QMap<QString, QByteArray
         writer.setTitle(title);
         writer.setCreator("Книжное издательство");
         document.print(&writer);
-    }   
+    }   // файл дописывается при уничтожении writer
 
     if (QFileInfo(path).size() <= 0) {
         if (error) *error = "Не удалось создать файл: " + path;

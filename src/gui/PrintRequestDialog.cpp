@@ -23,7 +23,7 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
     setWindowTitle(existing ? "Изменение заявки на печать" : "Новая заявка на печать");
 
     publicationBox_ = new QComboBox;
-    for (const auto& p : house_.publications()) {   
+    for (const auto& p : house_.publications()) {   // печатать можно только печатные книги
         if (auto book = std::dynamic_pointer_cast<PrintBook>(p))
             publicationBox_->addItem(QString("%1 (%2 стр.)").arg(QString::fromStdString(book->getTitle())).arg(book->getPageCount()),
                                      book->getId());
@@ -44,11 +44,11 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
     priorityBox_->addItem(QString::fromUtf8(toString(PrintPriority::Urgent)) + " (+20 % к стоимости, срок короче)",
                           static_cast<int>(PrintPriority::Urgent));
 
-    
+    // поля, которые доступны только при изменении заявки
     statusBox_ = new QComboBox;
     for (int s = 0; s <= 6; ++s)
         statusBox_->addItem(QString::fromUtf8(toString(static_cast<PrintStatus>(s))), s);
-    printedSpin_ = new QDoubleSpinBox;   
+    printedSpin_ = new QDoubleSpinBox;   // double точно хранит целые до 2^53, этого хватает для любого тиража
     printedSpin_->setDecimals(0);
     printedSpin_->setRange(0.0, 10000000000.0);
     printedSpin_->setGroupSeparatorShown(true);
@@ -108,7 +108,7 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
     layout->addWidget(buttons);
     setMinimumWidth(600);
 
-    
+    // при выборе издания в новой заявке тираж по умолчанию берётся из его карточки
     connect(publicationBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) {
         if (!editMode_)
             if (auto book = std::dynamic_pointer_cast<PrintBook>(house_.findPublication(publicationId())))

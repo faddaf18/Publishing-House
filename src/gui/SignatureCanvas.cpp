@@ -59,7 +59,7 @@ void SignatureCanvas::paintEvent(QPaintEvent*) {
     painter.drawImage(0, 0, image_);
     painter.setPen(QPen(Qt::gray, 1));
     painter.drawRect(0, 0, width() - 1, height() - 1);
-    
+    // линия «подпись здесь»
     painter.setPen(QPen(QColor(200, 200, 200), 1, Qt::DashLine));
     painter.drawLine(15, height() - 35, width() - 15, height() - 35);
     if (!hasInk_ && !readOnly_) {
@@ -72,7 +72,7 @@ void SignatureCanvas::mousePressEvent(QMouseEvent* event) {
     if (readOnly_ || event->button() != Qt::LeftButton) return;
     drawing_ = true;
     last_ = event->position().toPoint();
-    QPainter painter(&image_);   
+    QPainter painter(&image_);   // точка при коротком нажатии
     painter.setPen(QPen(Qt::black, 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter.drawPoint(last_);
     hasInk_ = true;

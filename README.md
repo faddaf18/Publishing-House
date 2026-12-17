@@ -43,7 +43,7 @@
   в свойствах проекта включить C++20 и добавить `/utf-8`. Если проект уже был импортирован раньше,
   импортируйте `.pro` заново: появились новые файлы.
 - Консоль: `cmake -B build && cmake --build build`.
-- Тесты ядра без установки Qt: `cmake -S . -B build-tests -DBUILD_APP=OFF -DBUILD_TESTS=ON`, затем `cmake --build build-tests` и `ctest --test-dir build-tests --output-on-failure`.
+- Тесты ядра: `cmake -B build -DBUILD_TESTS=ON && cmake --build build --target core_tests`.
 
 ## Шрифты
 Тема использует Source Serif 4 и Playfair Display (бесплатные, Google Fonts). Если они не установлены,
