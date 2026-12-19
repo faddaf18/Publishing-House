@@ -232,45 +232,94 @@ std::string PublishingHouse::buildStatisticsHtml(const std::string& today) const
            table("Каталог и заказы", catalog) + table("Расходы по типографиям", shops) + "</body></html>";
 }
 
-std::string PublishingHouse::buildNotifications(const std::string& today, int days) const {
-    std::string expiring, stale, overdue, unsigned_;
-    for (const auto& c : contracts_) {
-        const long left = util::daysBetween(today, c->getExpiryDate());
-        const bool open = c->getStatus() == ContractStatus::Signed || c->getStatus() == ContractStatus::Active ||
-                          c->getStatus() == ContractStatus::Draft;
-        const std::string name = "№" + std::to_string(c->getId()) + " «" + c->getPublication()->getTitle() + "» (" +
-                                 c->getAuthor()->getFullName() + ")";
-        if (open && left >= 0 && left <= days)
-            expiring += "  • Договор " + name + " истекает " + util::isoToRu(c->getExpiryDate()) + ", осталось " +
-                        std::to_string(left) + " дн.\n";
-        if (open && left < 0)
-            stale += "  • Договор " + name + " истёк " + util::isoToRu(c->getExpiryDate()) + ", но статус «" +
-                     toString(c->getStatus()) + "»\n";
-        if ((c->getStatus() == ContractStatus::Signed || c->getStatus() == ContractStatus::Active) && left >= 0 &&
-            (!c->hasAuthorSignature() || !c->hasEmployeeSignature()))
-            unsigned_ += (unsigned_.empty() ? "" : ", ") + std::string("№") + std::to_string(c->getId());
+void PublishingHouse::appendContractNotifications(const std::string& today, int days,
+                                                   std::string& expiring, std::string& stale,
+                                                   std::string& unsignedContracts) const {
+    for (const auto& contract : contracts_) {
+        const long daysLeft = util::daysBetween(today, contract->getExpiryDate());
+        const bool isOpen = contract->getStatus() == ContractStatus::Signed ||
+                            contract->getStatus() == ContractStatus::Active ||
+                            contract->getStatus() == ContractStatus::Draft;
+        const std::string name = "№" + std::to_string(contract->getId()) + " «" +
+                                 contract->getPublication()->getTitle() + "» (" +
+                                 contract->getAuthor()->getFullName() + ")";
+        if (isOpen && daysLeft >= 0 && daysLeft <= days) {
+            expiring += "  • Договор " + name + " истекает " +
+                        util::isoToRu(contract->getExpiryDate()) + ", осталось " +
+                        std::to_string(daysLeft) + " дн.\n";
+        }
+        if (isOpen && daysLeft < 0) {
+            stale += "  • Договор " + name + " истёк " +
+                     util::isoToRu(contract->getExpiryDate()) + ", но статус «" +
+                     toString(contract->getStatus()) + "»\n";
+        }
+        const bool needsSignature = contract->getStatus() == ContractStatus::Signed ||
+                                    contract->getStatus() == ContractStatus::Active;
+        if (needsSignature && daysLeft >= 0 &&
+            (!contract->hasAuthorSignature() || !contract->hasEmployeeSignature())) {
+            unsignedContracts += (unsignedContracts.empty() ? "" : ", ") +
+                                 std::string("№") + std::to_string(contract->getId());
+        }
     }
-    for (const auto& r : printRequests_)
-        if (r->isActive() && r->getPlannedDate() < today)
-            overdue += "  • Заявка на печать №" + std::to_string(r->getId()) + " «" +
-                       publications_.findById(r->getPublicationId())->getTitle() + "»: плановая дата " +
-                       util::isoToRu(r->getPlannedDate()) + " прошла (статус: " + toString(r->getStatus()) + ")\n";
+}
 
-    std::string lowStock;                                  
-    for (int pid : catalogPublicationIds()) {
-        const StockInfo info = stockInfo(pid);
-        const CatalogItem item = catalogItem(pid);
-        if (info.received > 0 && info.available() < item.getMinStock())
-            lowStock += "  • «" + publications_.findById(pid)->getTitle() + "»: доступно " +
-                        std::to_string(info.available()) + " экз. (порог " + std::to_string(item.getMinStock()) + ")\n";
+void PublishingHouse::appendOverduePrintNotifications(const std::string& today,
+                                                       std::string& overdue) const {
+    for (const auto& request : printRequests_) {
+        if (!request->isActive() || request->getPlannedDate() >= today) {
+            continue;
+        }
+        overdue += "  • Заявка на печать №" + std::to_string(request->getId()) + " «" +
+                   publications_.findById(request->getPublicationId())->getTitle() +
+                   "»: плановая дата " + util::isoToRu(request->getPlannedDate()) +
+                   " прошла (статус: " + toString(request->getStatus()) + ")\n";
     }
+}
+
+void PublishingHouse::appendLowStockNotifications(std::string& lowStock) const {
+    for (int publicationId : catalogPublicationIds()) {
+        const StockInfo info = stockInfo(publicationId);
+        const CatalogItem item = catalogItem(publicationId);
+        if (info.received <= 0 || info.available() >= item.getMinStock()) {
+            continue;
+        }
+        lowStock += "  • «" + publications_.findById(publicationId)->getTitle() + "»: доступно " +
+                    std::to_string(info.available()) + " экз. (порог " +
+                    std::to_string(item.getMinStock()) + ")\n";
+    }
+}
+
+namespace {
+void appendNotificationSection(std::string& text, const std::string& title,
+                               const std::string& content) {
+    if (!content.empty()) {
+        text += title + content + "\n";
+    }
+}
+}
+
+std::string PublishingHouse::buildNotifications(const std::string& today, int days) const {
+    std::string expiring;
+    std::string stale;
+    std::string overdue;
+    std::string unsignedContracts;
+    std::string lowStock;
+
+    appendContractNotifications(today, days, expiring, stale, unsignedContracts);
+    appendOverduePrintNotifications(today, overdue);
+    appendLowStockNotifications(lowStock);
 
     std::string text;
-    if (!overdue.empty()) text += "Просроченные заявки на печать:\n" + overdue + "\n";
-    if (!lowStock.empty()) text += "Заканчиваются экземпляры в каталоге:\n" + lowStock + "\n";
-    if (!stale.empty()) text += "Договоры с истёкшим сроком:\n" + stale + "\n";
-    if (!expiring.empty()) text += "Скоро истекают договоры (ближайшие " + std::to_string(days) + " дн.):\n" + expiring + "\n";
-    if (!unsigned_.empty()) text += "Действующие договоры без подписи одной из сторон: " + unsigned_ + "\n";
-    while (!text.empty() && text.back() == '\n') text.pop_back();
+    appendNotificationSection(text, "Просроченные заявки на печать:\n", overdue);
+    appendNotificationSection(text, "Заканчиваются экземпляры в каталоге:\n", lowStock);
+    appendNotificationSection(text, "Договоры с истёкшим сроком:\n", stale);
+    appendNotificationSection(text,
+                              "Скоро истекают договоры (ближайшие " + std::to_string(days) + " дн.):\n",
+                              expiring);
+    appendNotificationSection(text, "Действующие договоры без подписи одной из сторон: ",
+                              unsignedContracts);
+    while (!text.empty() && text.back() == '\n') {
+        text.pop_back();
+    }
     return text;
 }

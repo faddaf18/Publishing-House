@@ -233,9 +233,14 @@ std::string PublishingHouse::buildContractReport(int contractId, const std::stri
             who = e->getFullName() + " (" + e->getPosition() + ")";
         } catch (const ObjectNotFoundException&) {}
     }
-    int authorPubs = 0, authorContracts = 0;
-    for (const auto& x : publications_) if (x->getAuthorId() == a.getId()) ++authorPubs;
-    for (const auto& x : contracts_) if (x->getAuthor()->getId() == a.getId()) ++authorContracts;
+    const auto authorPubs = std::count_if(publications_.begin(), publications_.end(),
+                                          [&a](const PublicationPtr& publication) {
+                                              return publication->getAuthorId() == a.getId();
+                                          });
+    const auto authorContracts = std::count_if(contracts_.begin(), contracts_.end(),
+                                               [&a](const ContractPtr& contract) {
+                                                   return contract->getAuthor()->getId() == a.getId();
+                                               });
 
     const long left = util::daysBetween(today, c->getExpiryDate());
     const long total = util::daysBetween(c->getSignDate(), c->getExpiryDate());

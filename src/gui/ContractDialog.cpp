@@ -1,4 +1,6 @@
 #include "ContractDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QComboBox>
 #include <QDateEdit>
 #include <QDialogButtonBox>
@@ -14,37 +16,38 @@ ContractDialog::ContractDialog(const Repository<Author>& authors,
     : QDialog(parent), authors_(authors), publications_(publications) {
     setWindowTitle(existing ? "Изменение условий договора" : "Новый договор");
 
-    authorBox_ = new QComboBox;
+    authorBox_ = makeQtOwned<QComboBox>(this);
     for (const auto& a : authors_)
         authorBox_->addItem(QString::fromStdString(a->getFullName()), a->getId());
-    publicationBox_ = new QComboBox;
+    publicationBox_ = makeQtOwned<QComboBox>(this);
 
-    royaltySpin_ = new QDoubleSpinBox;
+    royaltySpin_ = makeQtOwned<QDoubleSpinBox>(this);
     royaltySpin_->setRange(0.1, 100.0);
     royaltySpin_->setDecimals(1);
     royaltySpin_->setValue(10.0);
     royaltySpin_->setSuffix(" %");
 
-    signDateEdit_ = new QDateEdit(QDate::currentDate());
+    signDateEdit_ = makeQtOwned<QDateEdit>(this, QDate::currentDate());
     signDateEdit_->setCalendarPopup(true);
     signDateEdit_->setDisplayFormat("dd.MM.yyyy");
-    expiryDateEdit_ = new QDateEdit(QDate::currentDate().addYears(3));
+    expiryDateEdit_ = makeQtOwned<QDateEdit>(this, QDate::currentDate().addYears(3));
     expiryDateEdit_->setCalendarPopup(true);
     expiryDateEdit_->setDisplayFormat("dd.MM.yyyy");
 
-    auto* form = new QFormLayout;
+    auto form = std::make_unique<QFormLayout>();
     form->addRow("Автор:", authorBox_);
     form->addRow("Издание:", publicationBox_);
     form->addRow("Роялти:", royaltySpin_);
     form->addRow("Дата подписания:", signDateEdit_);
     form->addRow("Действует до:", expiryDateEdit_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &ContractDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->addLayout(form);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
+    layout->addLayout(form.get());
+    form.release();
     layout->addWidget(buttons);
 
     connect(authorBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,

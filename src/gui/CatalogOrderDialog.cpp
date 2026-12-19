@@ -1,4 +1,6 @@
 #include "CatalogOrderDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
@@ -14,31 +16,32 @@ CatalogOrderDialog::CatalogOrderDialog(const QString& title, long long available
     : QDialog(parent), price_(price) {
     setWindowTitle("Заказ экземпляров: " + title);
 
-    customerEdit_ = new QLineEdit;
+    customerEdit_ = makeQtOwned<QLineEdit>(this);
     InputRules::titleField(customerEdit_);
     customerEdit_->setPlaceholderText("Книжный магазин или ФИО покупателя");
-    quantitySpin_ = new QSpinBox;
+    quantitySpin_ = makeQtOwned<QSpinBox>(this);
     quantitySpin_->setRange(1, static_cast<int>(std::min<long long>(std::max<long long>(available, 1), 1000000)));
     quantitySpin_->setSuffix(" экз.");
-    totalLabel_ = new QLabel;
+    totalLabel_ = makeQtOwned<QLabel>(this);
     connect(quantitySpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int) { updateTotal(); });
 
-    auto* info = new QLabel(QString("На складе доступно: <b>%1 экз.</b> · Цена экземпляра: <b>%2 BYN</b>")
+    auto* info = makeQtOwned<QLabel>(this, QString("На складе доступно: <b>%1 экз.</b> · Цена экземпляра: <b>%2 BYN</b>")
                                 .arg(available)
                                 .arg(QString::number(price, 'f', 2)));
-    auto* form = new QFormLayout;
+    auto form = std::make_unique<QFormLayout>();
     form->addRow("Покупатель:", customerEdit_);
     form->addRow("Количество:", quantitySpin_);
     form->addRow("Сумма заказа:", totalLabel_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText("Оформить заказ");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     connect(buttons, &QDialogButtonBox::accepted, this, &CatalogOrderDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addWidget(info);
-    layout->addLayout(form);
+    layout->addLayout(form.get());
+    form.release();
     layout->addWidget(buttons);
     setMinimumWidth(480);
     updateTotal();

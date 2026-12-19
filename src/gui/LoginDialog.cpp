@@ -1,4 +1,6 @@
 #include "LoginDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -16,33 +18,33 @@ LoginDialog::LoginDialog(PublishingHouse& house, std::function<void()> persist, 
     : QDialog(parent), house_(house), persist_(std::move(persist)) {
     setWindowTitle("Вход в систему");
 
-    auto* title = new QLabel("Книжное издательство");
+    auto* title = makeQtOwned<QLabel>(this, "Книжное издательство");
     title->setObjectName("brand");                                           
     title->setAlignment(Qt::AlignCenter);
 
-    loginEdit_ = new QLineEdit(lastLogin);
+    loginEdit_ = makeQtOwned<QLineEdit>(this, lastLogin);
     InputRules::loginField(loginEdit_);
     loginEdit_->setPlaceholderText("Например: ivanova или Иванова");
-    passwordEdit_ = new QLineEdit;
+    passwordEdit_ = makeQtOwned<QLineEdit>(this);
     passwordEdit_->setEchoMode(QLineEdit::Password);
     passwordEdit_->setMaxLength(50);
 
-    auto* form = new QFormLayout;
+    auto form = std::make_unique<QFormLayout>();
     form->addRow("Логин:", loginEdit_);
     form->addRow("Пароль:", passwordEdit_);
 
-    auto* hint = new QLabel(
+    auto* hint = makeQtOwned<QLabel>(this,
         "Демо-доступ: admin / admin123 (главный администратор).\n"
         "Обычный пользователь: ivanova / 1111.\n"
         "Дополнительные демонстрационные аккаунты: petrov / 2222, sidorova / 3333.");
     hint->setStyleSheet("color: #6B5B4B;");
     hint->setWordWrap(true);
 
-    auto* loginBtn = new QPushButton("Войти");
+    auto* loginBtn = makeQtOwned<QPushButton>(this, "Войти");
     loginBtn->setDefault(true);
     loginBtn->setProperty("primary", true);
-    auto* registerBtn = new QPushButton("Регистрация");
-    auto* exitBtn = new QPushButton("Выход");
+    auto* registerBtn = makeQtOwned<QPushButton>(this, "Регистрация");
+    auto* exitBtn = makeQtOwned<QPushButton>(this, "Выход");
     connect(loginBtn, &QPushButton::clicked, this, &LoginDialog::accept);
     connect(registerBtn, &QPushButton::clicked, this, [this] {
         RegisterDialog dialog(house_, persist_, this);
@@ -56,19 +58,21 @@ LoginDialog::LoginDialog(PublishingHouse& house, std::function<void()> persist, 
     });
     connect(exitBtn, &QPushButton::clicked, this, &QDialog::reject);
 
-    auto* buttons = new QHBoxLayout;
+    auto buttons = std::make_unique<QHBoxLayout>();
     buttons->addWidget(loginBtn);
     buttons->addWidget(registerBtn);
     buttons->addStretch();
     buttons->addWidget(exitBtn);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addWidget(title);
     layout->addSpacing(8);
-    layout->addLayout(form);
+    layout->addLayout(form.get());
+    form.release();
     layout->addWidget(hint);
     layout->addSpacing(6);
-    layout->addLayout(buttons);
+    layout->addLayout(buttons.get());
+    buttons.release();
     setMinimumWidth(520);
 
     (lastLogin.isEmpty() ? loginEdit_ : passwordEdit_)->setFocus();

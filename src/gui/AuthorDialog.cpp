@@ -1,4 +1,6 @@
 #include "AuthorDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLineEdit>
@@ -10,11 +12,11 @@
 
 AuthorDialog::AuthorDialog(QWidget* parent, const Author* existing) : QDialog(parent) {
     setWindowTitle(existing ? "Изменение автора" : "Новый автор");
-    lastNameEdit_ = new QLineEdit;
-    firstNameEdit_ = new QLineEdit;
-    middleNameEdit_ = new QLineEdit;
-    emailEdit_ = new QLineEdit;
-    phoneEdit_ = new QLineEdit;
+    lastNameEdit_ = makeQtOwned<QLineEdit>(this);
+    firstNameEdit_ = makeQtOwned<QLineEdit>(this);
+    middleNameEdit_ = makeQtOwned<QLineEdit>(this);
+    emailEdit_ = makeQtOwned<QLineEdit>(this);
+    phoneEdit_ = makeQtOwned<QLineEdit>(this);
 
     InputRules::nameField(lastNameEdit_);
     InputRules::nameField(firstNameEdit_);
@@ -41,19 +43,20 @@ AuthorDialog::AuthorDialog(QWidget* parent, const Author* existing) : QDialog(pa
         if (!normalized.empty()) phoneEdit_->setText(QString::fromStdString(normalized));
     });
 
-    auto* form = new QFormLayout;
+    auto form = std::make_unique<QFormLayout>();
     form->addRow("Фамилия:", lastNameEdit_);
     form->addRow("Имя:", firstNameEdit_);
     form->addRow("Отчество:", middleNameEdit_);
     form->addRow("Email:", emailEdit_);
     form->addRow("Телефон:", phoneEdit_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &AuthorDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->addLayout(form);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
+    layout->addLayout(form.get());
+    form.release();
     layout->addWidget(buttons);
     setMinimumWidth(380);
 }

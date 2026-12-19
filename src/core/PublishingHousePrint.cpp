@@ -11,6 +11,31 @@ namespace {
 template <typename T>
 int three(const T& x, const T& y) { return x < y ? -1 : (y < x ? 1 : 0); }
 
+void validatePrintProgressForStatus(PrintStatus status, long long printedPages, long long total) {
+    const bool complete = printedPages == total;
+    switch (status) {
+        case PrintStatus::New:
+        case PrintStatus::Approved:
+            if (printedPages != 0)
+                throw InvalidInputException(std::string("напечатано страниц (для статуса «") + toString(status) +
+                                            "» должно быть 0)");
+            break;
+        case PrintStatus::Printing:
+            if (complete)
+                throw InvalidInputException("статус (всё напечатано — выберите «Переплёт» или дальше)");
+            break;
+        case PrintStatus::Binding:
+        case PrintStatus::Ready:
+        case PrintStatus::Delivered:
+            if (!complete)
+                throw InvalidInputException(std::string("напечатано страниц (для статуса «") + toString(status) +
+                                            "» должен быть напечатан весь тираж: " + std::to_string(total) + ")");
+            break;
+        case PrintStatus::Cancelled:
+            break;
+    }
+}
+
 void checkShopData(const std::string& name, const std::string& city, const std::string& address,
                    double pricePerPage, double setupFee) {
     if (!util::isValidTitle(name, 100) || name.size() < 3) throw InvalidInputException("название типографии (не короче 2 символов)");
@@ -239,27 +264,7 @@ std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d,
         throw InvalidInputException("напечатано страниц (от 0 до " + std::to_string(total) + ")");
 
                                                  
-    const bool complete = d.printedPages == total;
-    switch (d.status) {
-        case PrintStatus::New:
-        case PrintStatus::Approved:
-            if (d.printedPages != 0)
-                throw InvalidInputException(std::string("напечатано страниц (для статуса «") + toString(d.status) +
-                                            "» должно быть 0)");
-            break;
-        case PrintStatus::Printing:
-            if (complete)
-                throw InvalidInputException("статус (всё напечатано — выберите «Переплёт» или дальше)");
-            break;
-        case PrintStatus::Binding:
-        case PrintStatus::Ready:
-        case PrintStatus::Delivered:
-            if (!complete)
-                throw InvalidInputException(std::string("напечатано страниц (для статуса «") + toString(d.status) +
-                                            "» должен быть напечатан весь тираж: " + std::to_string(total) + ")");
-            break;
-        case PrintStatus::Cancelled: break;
-    }
+    validatePrintProgressForStatus(d.status, d.printedPages, total);
 
                                    
     std::vector<std::string> changes;

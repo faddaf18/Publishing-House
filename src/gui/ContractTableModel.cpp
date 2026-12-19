@@ -1,5 +1,6 @@
 #include "ContractTableModel.h"
 #include <algorithm>
+#include <iterator>
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 
@@ -88,9 +89,13 @@ void ContractTableModel::refresh() {
         visible_ = repo_.getAll();
     } else {
         visible_.clear();
-        if (employeeId_ != 0)
-            for (const auto& c : repo_)
-                if (c->getEmployeeId() == employeeId_) visible_.push_back(c);
+        if (employeeId_ != 0) {
+            const auto allContracts = repo_.getAll();
+            std::copy_if(allContracts.cbegin(), allContracts.cend(), std::back_inserter(visible_),
+                         [this](const ContractPtr& contract) {
+                             return contract->getEmployeeId() == employeeId_;
+                         });
+        }
     }
     endResetModel();
 }

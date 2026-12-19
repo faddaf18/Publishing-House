@@ -1,4 +1,6 @@
 #include "GenreDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLineEdit>
@@ -11,19 +13,20 @@
 GenreDialog::GenreDialog(const QString& title, const QString& initialName, QWidget* parent)
     : QDialog(parent) {
     setWindowTitle(title);
-    nameEdit_ = new QLineEdit(initialName);
+    nameEdit_ = makeQtOwned<QLineEdit>(this, initialName);
     InputRules::nameField(nameEdit_);
     nameEdit_->setPlaceholderText("Например: Приключения");
 
-    auto* form = new QFormLayout;
+    auto form = std::make_unique<QFormLayout>();
     form->addRow("Название жанра:", nameEdit_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &GenreDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->addLayout(form);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
+    layout->addLayout(form.get());
+    form.release();
     layout->addWidget(buttons);
     setMinimumWidth(360);
 }

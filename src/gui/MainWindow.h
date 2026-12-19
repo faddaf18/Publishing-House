@@ -12,6 +12,8 @@
 class QAbstractItemModel;
 class QAction;
 class QCloseEvent;
+class QModelIndex;
+class QPoint;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -86,6 +88,31 @@ class MainWindow : public QMainWindow {
     QAction* samplesAct_;
 
     void buildUi();
+    void buildAuthorTab();
+    void buildPublicationTab();
+    void buildContractTab();
+    void buildMyContractTab();
+    void buildPrintTab();
+    void buildCatalogTab();
+    void buildShopTab();
+    void buildGenreTab();
+    void buildStatisticsTab();
+    void buildProposalTab();
+    void submitWork();
+    void buildReviewTab();
+    void refreshSubmissionTable();
+    void showSubmissionContextMenu(const QPoint& position);
+    void openSelectedSubmission();
+    void changeSubmissionStatus(bool approved);
+    void deleteRejectedSubmissions();
+    void buildStaffTab();
+    QWidget* buildNavigation();
+    void installContextMenu(QTableView* view, std::function<void(int)> edit,
+                            std::function<void(int)> remove);
+    void openPublicationText(const QModelIndex& index);
+    void showPublicationContextMenu(const QPoint& position);
+    void buildContextMenus();
+    void buildCentralWidget(QWidget* navigation);
     QTableView* createView(QAbstractItemModel* model, int stretchColumn);
     void addRowButton(QTableView* view, int column, const QString& text,
                       std::function<void(int)> action);

@@ -43,7 +43,12 @@ class PublishingHouse {
     Repository<CatalogOrder> catalogOrders_;                      
 
     std::string employeeName(int employeeId) const;                         
-    void validatePublication(const PublicationPtr& publication) const;                                   
+    void validatePublication(const PublicationPtr& publication) const;
+    void appendContractNotifications(const std::string& today, int days,
+                                     std::string& expiring, std::string& stale,
+                                     std::string& unsignedContracts) const;
+    void appendOverduePrintNotifications(const std::string& today, std::string& overdue) const;
+    void appendLowStockNotifications(std::string& lowStock) const;                                   
 
                                                                         
     std::pair<AuthorPtr, PublicationPtr> checkTerms(int authorId, int publicationId,
