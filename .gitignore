@@ -7,8 +7,6 @@ build-*/
 /resources
 /sample_texts
 /tests
-*.md
 *.pro
 *.slnx
 /README.md
-*.txt
