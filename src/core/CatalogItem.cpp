@@ -4,11 +4,11 @@
 #include <ostream>
 
                                                                                        
-std::ostream& operator<<(std::ostream& os, const CatalogItem& c) {
+std::ostream& CatalogItem::writeRecord(std::ostream& os, const CatalogItem& c) {
     return os << c.publicationId_ << ' ' << c.price_ << ' ' << c.minStock_ << ' ' << std::quoted(c.annotation_);
 }
 
-std::istream& operator>>(std::istream& is, CatalogItem& c) {
+std::istream& CatalogItem::readRecord(std::istream& is, CatalogItem& c) {
     int id;
     int minStock;
     double price;

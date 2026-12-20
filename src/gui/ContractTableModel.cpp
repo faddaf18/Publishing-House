@@ -8,7 +8,7 @@ ContractTableModel::ContractTableModel(const Repository<Contract>& repo,
                                        const Repository<Employee>& employees, Mode mode,
                                        QObject* parent)
     : QAbstractTableModel(parent), repo_(repo), employees_(employees), mode_(mode) {
-    if (mode_ == All)
+    if (mode_ == Mode::All)
         columns_ = {ColDelete, ColId, ColAuthor, ColPublication, ColRoyalty, ColSignDate,
                     ColExpiry, ColStatus, ColEmployee, ColSignatures, ColEdit};
     else
@@ -18,7 +18,7 @@ ContractTableModel::ContractTableModel(const Repository<Contract>& repo,
 }
 
 int ContractTableModel::columnOf(int column) const {
-    auto it = std::find(columns_.begin(), columns_.end(), column);
+    const auto it = std::ranges::find(columns_, column);
     return it == columns_.end() ? -1 : static_cast<int>(it - columns_.begin());
 }
 
@@ -85,13 +85,13 @@ QVariant ContractTableModel::headerData(int section, Qt::Orientation orientation
 
 void ContractTableModel::refresh() {
     beginResetModel();
-    if (mode_ == All) {
+    if (mode_ == Mode::All) {
         visible_ = repo_.getAll();
     } else {
         visible_.clear();
         if (employeeId_ != 0) {
             const auto allContracts = repo_.getAll();
-            std::copy_if(allContracts.begin(), allContracts.end(), std::back_inserter(visible_),
+            std::ranges::copy_if(allContracts, std::back_inserter(visible_),
                          [this](const ContractPtr& contract) {
                              return contract->getEmployeeId() == employeeId_;
                          });

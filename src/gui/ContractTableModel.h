@@ -4,6 +4,7 @@
 #include <vector>
 #include "core/Contract.h"
 #include "core/Employee.h"
+#include "core/EnumUtils.h"
 #include "core/Repository.h"
 
                                                                                               
@@ -12,21 +13,19 @@ class ContractTableModel : public QAbstractTableModel {
     Q_OBJECT
 public:
     enum class Mode { All, Mine };
-    static constexpr Mode All = Mode::All;
-    static constexpr Mode Mine = Mode::Mine;
-    enum class Column { ColDelete, ColId, ColAuthor, ColPublication, ColRoyalty, ColSignDate, ColExpiry,
-                  ColStatus, ColEmployee, ColSignatures, ColEdit };
-    static constexpr int ColDelete = static_cast<int>(Column::ColDelete);
-    static constexpr int ColId = static_cast<int>(Column::ColId);
-    static constexpr int ColAuthor = static_cast<int>(Column::ColAuthor);
-    static constexpr int ColPublication = static_cast<int>(Column::ColPublication);
-    static constexpr int ColRoyalty = static_cast<int>(Column::ColRoyalty);
-    static constexpr int ColSignDate = static_cast<int>(Column::ColSignDate);
-    static constexpr int ColExpiry = static_cast<int>(Column::ColExpiry);
-    static constexpr int ColStatus = static_cast<int>(Column::ColStatus);
-    static constexpr int ColEmployee = static_cast<int>(Column::ColEmployee);
-    static constexpr int ColSignatures = static_cast<int>(Column::ColSignatures);
-    static constexpr int ColEdit = static_cast<int>(Column::ColEdit);
+    enum class Column { Delete, Id, Author, Publication, Royalty, SignDate, Expiry,
+                  Status, Employee, Signatures, Edit };
+    static constexpr int ColDelete = util::toUnderlying(Column::Delete);
+    static constexpr int ColId = util::toUnderlying(Column::Id);
+    static constexpr int ColAuthor = util::toUnderlying(Column::Author);
+    static constexpr int ColPublication = util::toUnderlying(Column::Publication);
+    static constexpr int ColRoyalty = util::toUnderlying(Column::Royalty);
+    static constexpr int ColSignDate = util::toUnderlying(Column::SignDate);
+    static constexpr int ColExpiry = util::toUnderlying(Column::Expiry);
+    static constexpr int ColStatus = util::toUnderlying(Column::Status);
+    static constexpr int ColEmployee = util::toUnderlying(Column::Employee);
+    static constexpr int ColSignatures = util::toUnderlying(Column::Signatures);
+    static constexpr int ColEdit = util::toUnderlying(Column::Edit);
 
 private:
     const Repository<Contract>& repo_;
@@ -38,7 +37,7 @@ private:
 
 public:
     ContractTableModel(const Repository<Contract>& repo, const Repository<Employee>& employees,
-                       Mode mode = All, QObject* parent = nullptr);
+                       Mode mode = Mode::All, QObject* parent = nullptr);
 
     int columnOf(int column) const;                                            
     void setEmployeeId(int employeeId);                                                 

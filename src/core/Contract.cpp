@@ -2,6 +2,7 @@
 #include <utility>
 #include <iomanip>
 #include <ostream>
+#include "EnumUtils.h"
 
 Contract::Contract(int id, Author* author, Publication* publication,
                    double royaltyPercent, std::string signDate, std::string expiryDate)
@@ -10,9 +11,9 @@ Contract::Contract(int id, Author* author, Publication* publication,
 
                                                                                                 
                                                              
-std::ostream& operator<<(std::ostream& os, const Contract& c) {
+std::ostream& Contract::writeRecord(std::ostream& os, const Contract& c) {
     return os << c.id_ << ' ' << c.author_->getId() << ' ' << c.publication_->getId() << ' '
               << c.royaltyPercent_ << ' ' << std::quoted(c.signDate_) << ' '
-              << std::quoted(c.expiryDate_) << ' ' << static_cast<int>(c.status_) << ' '
+              << std::quoted(c.expiryDate_) << ' ' << util::toUnderlying(c.status_) << ' '
               << c.employeeId_;
 }

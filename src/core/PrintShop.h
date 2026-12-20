@@ -27,8 +27,12 @@ public:
 
     friend bool operator==(const PrintShop& left, const PrintShop& right) { return left.id_ == right.id_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const PrintShop& s);
-    friend std::istream& operator>>(std::istream& is, PrintShop& s);
+    friend std::ostream& operator<<(std::ostream& os, const PrintShop& s) { return PrintShop::writeRecord(os, s); }
+    friend std::istream& operator>>(std::istream& is, PrintShop& s) { return PrintShop::readRecord(is, s); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const PrintShop& s);
+    static std::istream& readRecord(std::istream& is, PrintShop& s);
 };
 
 using PrintShopPtr = std::shared_ptr<PrintShop>;

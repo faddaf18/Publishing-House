@@ -20,7 +20,7 @@ bool isPngData(const std::string& s) {
                                                                           
 StockInfo PublishingHouseCatalog::stockInfo(int publicationId) const {
     StockInfo info;
-    for (const auto& r : printRequests_) {
+    for (const auto& r : repositories().printRequests) {
         if (r->getPublicationId() != publicationId) continue;
         if (r->getStatus() == PrintStatus::Ready) {
             info.printed += r->getCopies();
@@ -30,26 +30,27 @@ StockInfo PublishingHouseCatalog::stockInfo(int publicationId) const {
             info.received += r->getCopies();
         }
     }
-    for (const auto& o : catalogOrders_) {
+    for (const auto& o : repositories().catalogOrders) {
+        using enum OrderStatus;
         if (o->getPublicationId() != publicationId) continue;
-        if (o->getStatus() == OrderStatus::New || o->getStatus() == OrderStatus::Paid) info.reserved += o->getQuantity();
-        else if (o->getStatus() == OrderStatus::Shipped) info.shipped += o->getQuantity();
+        if (o->getStatus() == New || o->getStatus() == Paid) info.reserved += o->getQuantity();
+        else if (o->getStatus() == Shipped) info.shipped += o->getQuantity();
     }
     return info;
 }
 
 bool PublishingHouseCatalog::inCatalog(int publicationId) const {
     if (stockInfo(publicationId).printed > 0) return true;
-    return std::any_of(catalogOrders_.begin(), catalogOrders_.end(), [publicationId](const auto& order) {
+    return std::ranges::any_of(repositories().catalogOrders, [publicationId](const auto& order) {
         return order->getPublicationId() == publicationId;
     });
 }
 
 std::vector<int> PublishingHouseCatalog::catalogPublicationIds() const {
     std::vector<std::pair<std::string, int>> found;                                      
-    for (const auto& p : publications_)
+    for (const auto& p : repositories().publications)
         if (inCatalog(p->getId())) found.emplace_back(util::toLowerUtf8(p->getTitle()), p->getId());
-    std::sort(found.begin(), found.end());
+    std::ranges::sort(found);
     std::vector<int> ids;
     for (const auto& [title, publicationId] : found) {
         static_cast<void>(title);
@@ -59,48 +60,48 @@ std::vector<int> PublishingHouseCatalog::catalogPublicationIds() const {
 }
 
 CatalogItem PublishingHouseCatalog::catalogItem(int publicationId) const {
-    publications_.findById(publicationId);
-    if (catalogItems_.containsId(publicationId)) {
-        return *catalogItems_.findById(publicationId);
+    repositories().publications.findById(publicationId);
+    if (repositories().catalogItems.containsId(publicationId)) {
+        return *repositories().catalogItems.findById(publicationId);
     }
     return CatalogItem(publicationId, 20.0, 50, "");
 }
 
 void PublishingHouseCatalog::updateCatalogItem(int publicationId, double price, int minStock,
                                         const std::string& annotation) {
-    publications_.findById(publicationId);
+    repositories().publications.findById(publicationId);
     if (price < 0.01 || price > 100000.0) throw InvalidInputException("цена (от 0,01 до 100 000 BYN)");
     if (minStock < 0 || minStock > 1000000) throw InvalidInputException("порог остатка");
     for (unsigned char c : annotation)
         if (c < 0x20 || c == 0x7F) throw InvalidInputException("аннотация (недопустимые символы)");
     if (annotation.size() > 1200) throw InvalidInputException("аннотация (слишком длинная)");
 
-    if (catalogItems_.containsId(publicationId)) {
-        catalogItems_.findById(publicationId)->setData(price, minStock, annotation);
+    if (repositories().catalogItems.containsId(publicationId)) {
+        repositories().catalogItems.findById(publicationId)->setData(price, minStock, annotation);
         return;
     }
-    catalogItems_.add(std::make_shared<CatalogItem>(publicationId, price, minStock, annotation));
+    repositories().catalogItems.add(std::make_shared<CatalogItem>(publicationId, price, minStock, annotation));
 }
 
 void PublishingHouseCatalog::setCatalogCover(int publicationId, std::string png) {
-    publications_.findById(publicationId);
+    repositories().publications.findById(publicationId);
     if (!png.empty() && !isPngData(png)) throw InvalidInputException("обложка (ожидается изображение PNG)");
     if (png.size() > 3 * 1024 * 1024) throw InvalidInputException("обложка (файл больше 3 МБ)");
     CatalogItemPtr item;
-    if (catalogItems_.containsId(publicationId)) {
-        item = catalogItems_.findById(publicationId);
+    if (repositories().catalogItems.containsId(publicationId)) {
+        item = repositories().catalogItems.findById(publicationId);
     } else {
         item = std::make_shared<CatalogItem>(catalogItem(publicationId));
-        catalogItems_.add(item);
+        repositories().catalogItems.add(item);
     }
     item->setCover(std::move(png));
 }
 
 CatalogOrder& PublishingHouseCatalog::createOrder(int publicationId, const std::string& customer, int quantity,
                                            int employeeId, const std::string& today) {
-    publications_.findById(publicationId);
+    repositories().publications.findById(publicationId);
     if (!inCatalog(publicationId)) throw PublishingException("Издание ещё не напечатано: его нет в каталоге");
-    if (employeeId != 0) employees_.findById(employeeId);
+    if (employeeId != 0) repositories().employees.findById(employeeId);
     if (customer.size() < 3 || !util::isValidTitle(customer, 120)) throw InvalidInputException("покупатель (не короче 2 символов)");
     if (quantity < 1) throw InvalidInputException("количество");
     if (const long long available = stockInfo(publicationId).available(); quantity > available) {
@@ -109,24 +110,24 @@ CatalogOrder& PublishingHouseCatalog::createOrder(int publicationId, const std::
     }
 
     const double price = catalogItem(publicationId).getPrice();                                       
-    auto order = std::make_shared<CatalogOrder>(catalogOrders_.nextId(), publicationId, customer, quantity,
+    auto order = std::make_shared<CatalogOrder>(repositories().catalogOrders.nextId(), publicationId, customer, quantity,
                                                 price, today, employeeId);
-    catalogOrders_.add(order);
+    repositories().catalogOrders.add(order);
     return *order;
 }
 
 void PublishingHouseCatalog::changeOrderStatus(int orderId, OrderStatus next) const {
     using enum OrderStatus;
-    auto order = catalogOrders_.findById(orderId);
-    if (const auto allowed = allowedNext(order->getStatus()); std::find(allowed.begin(), allowed.end(), next) == allowed.end()) {
+    auto order = repositories().catalogOrders.findById(orderId);
+    if (const auto allowed = allowedNext(order->getStatus()); !util::containsValue(allowed, next)) {
         throw PublishingException(std::format("Недопустимый переход статуса заказа: «{}» → «{}»",
                                                 toString(order->getStatus()), toString(next)));
     }
     order->setStatus(next);                                                                   
 }
 
-void PublishingHouseCatalog::removeOrder(int orderId) { catalogOrders_.removeById(orderId); }
+void PublishingHouseCatalog::removeOrder(int orderId) { repositories().catalogOrders.removeById(orderId); }
 
 std::vector<CatalogOrderPtr> PublishingHouseCatalog::ordersOf(int publicationId) const {
-    return catalogOrders_.findIf([publicationId](const CatalogOrder& o) { return o.getPublicationId() == publicationId; });
+    return repositories().catalogOrders.findIf([publicationId](const CatalogOrder& o) { return o.getPublicationId() == publicationId; });
 }

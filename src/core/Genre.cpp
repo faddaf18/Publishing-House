@@ -4,13 +4,12 @@
 #include <ostream>
 
                         
-std::ostream& operator<<(std::ostream& os, const Genre& g) {
+std::ostream& Genre::writeRecord(std::ostream& os, const Genre& g) {
     return os << g.id_ << ' ' << std::quoted(g.name_);
 }
 
-std::istream& operator>>(std::istream& is, Genre& g) {
+std::istream& Genre::readRecord(std::istream& is, Genre& g) {
     int id;
-    std::string name;
-    if (is >> id >> std::quoted(name)) g = Genre(id, name);
+    if (std::string name; is >> id >> std::quoted(name)) g = Genre(id, name);
     return is;
 }

@@ -9,6 +9,7 @@
 #include "PrintBook.h"
 #include "PublishingHouse.h"
 #include "Utils.h"
+#include "EnumUtils.h"
 
 namespace {
 std::string E(const std::string& s) { return util::htmlEscape(s); }
@@ -65,7 +66,7 @@ struct ContractStatistics {
 ContractStatistics collectContractStatistics(const Repository<Contract>& contracts) {
     ContractStatistics result;
     for (const auto& contract : contracts) {
-        ++result.countsByStatus[static_cast<int>(contract->getStatus())];
+        ++result.countsByStatus[util::toUnderlying(contract->getStatus())];
         result.royaltySum += contract->getRoyaltyPercent();
         if (contract->hasAuthorSignature() && contract->hasEmployeeSignature()) {
             ++result.signedByBoth;
@@ -88,7 +89,7 @@ PrintStatistics collectPrintStatistics(const Repository<PrintRequest>& requests,
                                        const Repository<PrintShop>& shops) {
     PrintStatistics result;
     for (const auto& request : requests) {
-        ++result.countsByStatus[static_cast<int>(request->getStatus())];
+        ++result.countsByStatus[util::toUnderlying(request->getStatus())];
         const auto shop = shops.findById(request->getShopId());
         const double spent = request->spent(*shop);
         if (request->getStatus() != PrintStatus::Cancelled) {
@@ -106,15 +107,15 @@ PrintStatistics collectPrintStatistics(const Repository<PrintRequest>& requests,
 
 }
 
-std::string PublishingHouseReports::buildContractHtml(int contractId, const std::string& today,
+std::string PublishingHouseCatalog::buildContractHtml(int contractId, const std::string& today,
                                                const std::string& preparedBy) const {
-    auto c = contracts_.findById(contractId);
+    auto c = repositories().contracts.findById(contractId);
     const Author& a = *c->getAuthor();
     const Publication& p = *c->getPublication();
     std::string who = employeeName(c->getEmployeeId());
     std::string whoFull = who;
-    if (c->getEmployeeId() != 0 && employees_.containsId(c->getEmployeeId())) {
-        whoFull = std::format("{}, {}", who, employees_.findById(c->getEmployeeId())->getPosition());
+    if (c->getEmployeeId() != 0 && repositories().employees.containsId(c->getEmployeeId())) {
+        whoFull = std::format("{}, {}", who, repositories().employees.findById(c->getEmployeeId())->getPosition());
     }
     const long total = util::daysBetween(c->getSignDate(), c->getExpiryDate());
 
@@ -174,11 +175,11 @@ std::string PublishingHouseReports::buildContractHtml(int contractId, const std:
     return os.str();
 }
 
-std::string PublishingHouseReports::buildPrintOrderHtml(int requestId, const std::string& today,
+std::string PublishingHouseCatalog::buildPrintOrderHtml(int requestId, const std::string& today,
                                                  const std::string& preparedBy) const {
-    auto r = printRequests_.findById(requestId);
-    auto pub = publications_.findById(r->getPublicationId());
-    auto shop = printShops_.findById(r->getShopId());
+    auto r = repositories().printRequests.findById(requestId);
+    auto pub = repositories().publications.findById(r->getPublicationId());
+    auto shop = repositories().printShops.findById(r->getShopId());
     const double estimate = r->estimate(*shop);
     const double spent = r->spent(*shop);
 
@@ -188,7 +189,7 @@ std::string PublishingHouseReports::buildPrintOrderHtml(int requestId, const std
     os << R"html(<p align="center">Статус: <b>)html" << E(toString(r->getStatus())) << "</b></p>";
     os << R"html(<table width="100%" border="1" cellspacing="0" cellpadding="3">)html";
     os << row("Издание", std::format("«{}»", E(pub->getTitle())))
-       << row("Автор", E(authors_.findById(pub->getAuthorId())->getFullName()))
+       << row("Автор", E(repositories().authors.findById(pub->getAuthorId())->getFullName()))
        << row("Тираж", std::format("{} экз.", r->getCopies()))
        << row("Страниц в книге", std::format("{}", r->getPagesPerCopy()))
        << row("Всего страниц тиража", std::format("{}", r->totalPages()))
@@ -218,10 +219,10 @@ std::string PublishingHouseReports::buildPrintOrderHtml(int requestId, const std
     return os.str();
 }
 
-std::string PublishingHouseReports::buildStatisticsHtml(const std::string& today) const {
-    const PublicationStatistics publicationStats = collectPublicationStatistics(publications_);
-    const ContractStatistics contractStats = collectContractStatistics(contracts_);
-    const PrintStatistics printStats = collectPrintStatistics(printRequests_, printShops_);
+std::string PublishingHouseCatalog::buildStatisticsHtml(const std::string& today) const {
+    const PublicationStatistics publicationStats = collectPublicationStatistics(repositories().publications);
+    const ContractStatistics contractStats = collectContractStatistics(repositories().contracts);
+    const PrintStatistics printStats = collectPrintStatistics(repositories().printRequests, repositories().printShops);
     const int printBooks = publicationStats.printBooks;
     const int eBooks = publicationStats.eBooks;
     const auto& contractsByStatus = contractStats.countsByStatus;
@@ -246,19 +247,19 @@ std::string PublishingHouseReports::buildStatisticsHtml(const std::string& today
             label, value);
     };
 
-    std::string general = line("Авторов", std::to_string(authors_.size())) +
-                          line("Сотрудников", std::to_string(employees_.size())) +
-                          line("Жанров в справочнике", std::to_string(genres_.size())) +
+    std::string general = line("Авторов", std::to_string(repositories().authors.size())) +
+                          line("Сотрудников", std::to_string(repositories().employees.size())) +
+                          line("Жанров в справочнике", std::to_string(repositories().genres.size())) +
                           line("Изданий (печатных / электронных)", std::format("{} / {}", printBooks, eBooks)) +
-                          line("Типографий", std::to_string(printShops_.size()));
-    std::string contracts = line("Всего договоров", std::to_string(contracts_.size()));
+                          line("Типографий", std::to_string(repositories().printShops.size()));
+    std::string contracts = line("Всего договоров", std::to_string(repositories().contracts.size()));
     for (int s = 0; s <= 4; ++s)
         contracts += line(toString(static_cast<ContractStatus>(s)), std::to_string(statisticCount(contractsByStatus, s)));
     contracts += line("Подписаны обеими сторонами", std::to_string(signedBoth));
-    contracts += line("Среднее роялти", contracts_.size() == 0 ? "–" :
-                        std::format("{} %", util::formatMoney(royaltySum / contracts_.size())));
+    contracts += line("Среднее роялти", repositories().contracts.size() == 0 ? "–" :
+                        std::format("{} %", util::formatMoney(royaltySum / repositories().contracts.size())));
 
-    std::string prints = line("Всего заявок", std::to_string(printRequests_.size()));
+    std::string prints = line("Всего заявок", std::to_string(repositories().printRequests.size()));
     for (int s = 0; s <= 6; ++s)
         prints += line(toString(static_cast<PrintStatus>(s)), std::to_string(statisticCount(requestsByStatus, s)));
     prints += line("Тираж по активным и завершённым заявкам", std::format("{} экз.", copies));
@@ -268,7 +269,7 @@ std::string PublishingHouseReports::buildStatisticsHtml(const std::string& today
 
     std::string shops;
     for (const auto& [id, data] : byShop)
-        shops += line(E(printShops_.findById(id)->getName()),
+        shops += line(E(repositories().printShops.findById(id)->getName()),
                       std::format("{} заявок, {} BYN", data.first, util::formatMoney(data.second)));
     if (shops.empty()) shops = line("Заявок пока нет", "–");
 
@@ -285,7 +286,7 @@ std::string PublishingHouseReports::buildStatisticsHtml(const std::string& today
     }
     double revenue = 0;
     int activeOrders = 0;
-    for (const auto& o : catalogOrders_) {
+    for (const auto& o : repositories().catalogOrders) {
         if (o->getStatus() == OrderStatus::Paid || o->getStatus() == OrderStatus::Shipped) revenue += o->total();
         if (o->getStatus() == OrderStatus::New || o->getStatus() == OrderStatus::Paid) ++activeOrders;
     }
@@ -303,11 +304,11 @@ std::string PublishingHouseReports::buildStatisticsHtml(const std::string& today
         table("Расходы по типографиям", shops));
 }
 
-void PublishingHouseReports::appendContractNotifications(const std::string& today, int days,
+void PublishingHouseCatalog::appendContractNotifications(const std::string& today, int days,
                                                    std::string& expiring, std::string& stale,
                                                    std::string& unsignedContracts) const {
     using enum ContractStatus;
-    for (const auto& contract : contracts_) {
+    for (const auto& contract : repositories().contracts) {
         const long daysLeft = util::daysBetween(today, contract->getExpiryDate());
         const bool isOpen = contract->getStatus() == Signed ||
                             contract->getStatus() == Active ||
@@ -334,19 +335,19 @@ void PublishingHouseReports::appendContractNotifications(const std::string& toda
     }
 }
 
-void PublishingHouseReports::appendOverduePrintNotifications(const std::string& today,
+void PublishingHouseCatalog::appendOverduePrintNotifications(std::string_view today,
                                                        std::string& overdue) const {
-    for (const auto& request : printRequests_) {
+    for (const auto& request : repositories().printRequests) {
         if (!request->isActive() || request->getPlannedDate() >= today) {
             continue;
         }
         overdue += std::format("  • Заявка на печать №{} «{}»: плановая дата {} прошла (статус: {})\n",
-                                request->getId(), publications_.findById(request->getPublicationId())->getTitle(),
+                                request->getId(), repositories().publications.findById(request->getPublicationId())->getTitle(),
                                 util::isoToRu(request->getPlannedDate()), toString(request->getStatus()));
     }
 }
 
-void PublishingHouseReports::appendLowStockNotifications(std::string& lowStock) const {
+void PublishingHouseCatalog::appendLowStockNotifications(std::string& lowStock) const {
     for (int publicationId : catalogPublicationIds()) {
         const StockInfo info = stockInfo(publicationId);
         const CatalogItem item = catalogItem(publicationId);
@@ -354,7 +355,7 @@ void PublishingHouseReports::appendLowStockNotifications(std::string& lowStock) 
             continue;
         }
         lowStock += std::format("  • «{}»: доступно {} экз. (порог {})\n",
-                                    publications_.findById(publicationId)->getTitle(), info.available(),
+                                    repositories().publications.findById(publicationId)->getTitle(), info.available(),
                                     item.getMinStock());
     }
 }
@@ -368,7 +369,7 @@ void appendNotificationSection(std::string& text, const std::string& title,
 }
 }
 
-std::string PublishingHouseReports::buildNotifications(const std::string& today, int days) const {
+std::string PublishingHouseCatalog::buildNotifications(const std::string& today, int days) const {
     std::string expiring;
     std::string stale;
     std::string overdue;

@@ -38,20 +38,19 @@ void Author::setContacts(const std::string& email, const std::string& phone) {
     phone_ = phone.empty() ? std::string() : util::normalizePhone(phone);
 }
 
-std::ostream& operator<<(std::ostream& os, const Author& a) {
+std::ostream& Author::writeRecord(std::ostream& os, const Author& a) {
     return os << a.id_ << ' ' << std::quoted(a.lastName_) << ' ' << std::quoted(a.firstName_)
               << ' ' << std::quoted(a.middleName_) << ' ' << std::quoted(a.email_) << ' '
               << std::quoted(a.phone_);
 }
 
-std::istream& operator>>(std::istream& is, Author& a) {
+std::istream& Author::readRecord(std::istream& is, Author& a) {
     int id;
     std::string last;
     std::string first;
     std::string middle;
     std::string email;
-    std::string phone;
-    if (is >> id >> std::quoted(last) >> std::quoted(first) >> std::quoted(middle) >>
+    if (std::string phone; is >> id >> std::quoted(last) >> std::quoted(first) >> std::quoted(middle) >>
         std::quoted(email) >> std::quoted(phone))
         a = Author(id, last, first, middle, email, phone);
     return is;

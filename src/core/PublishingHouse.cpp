@@ -8,18 +8,19 @@
 #include "FileStorage.h"
 #include "PrintBook.h"
 #include "Utils.h"
+#include "EnumUtils.h"
 
 void PublishingHousePeople::addAuthor(const Author& author) {
-    auto created = std::make_shared<Author>(authors_.nextId(), "", "", "", "", "");
+    auto created = std::make_shared<Author>(repositories().authors.nextId(), "", "", "", "", "");
     created->setName(author.getLastName(), author.getFirstName(), author.getMiddleName());
     created->setContacts(author.getEmail(), author.getPhone());
-    authors_.add(std::move(created));
+    repositories().authors.add(std::move(created));
 }
 
 void PublishingHouseEditorial::validatePublication(const PublicationPtr& publication) const {
     if (!publication) throw InvalidInputException("издание");
     if (!util::isValidTitle(publication->getTitle())) throw InvalidInputException("название");
-    authors_.findById(publication->getAuthorId());                               
+    repositories().authors.findById(publication->getAuthorId());                               
                                                                                        
                                                                                        
     if (auto pb = std::dynamic_pointer_cast<PrintBook>(publication)) {
@@ -42,14 +43,14 @@ void PublishingHouseEditorial::validatePublication(const PublicationPtr& publica
 
 void PublishingHouseEditorial::addPublication(PublicationPtr publication) {
     validatePublication(publication);
-    publication->setId(publications_.nextId());
-    publications_.add(std::move(publication));
+    publication->setId(repositories().publications.nextId());
+    repositories().publications.add(std::move(publication));
 }
 
 std::string PublishingHouseEditorial::updatePublication(int id, const PublicationPtr& data) {
-    auto existing = publications_.findById(id);
+    auto existing = repositories().publications.findById(id);
     validatePublication(data);
-    const AuthorPtr newAuthor = authors_.findById(data->getAuthorId());
+    const AuthorPtr newAuthor = repositories().authors.findById(data->getAuthorId());
 
                                                                           
     PublicationPtr updated;
@@ -63,12 +64,12 @@ std::string PublishingHouseEditorial::updatePublication(int id, const Publicatio
                                           ebook->getAuthorId(), ebook->getFileSizeMb(), ebook->getFormat());
     }
     const bool authorChanged = data->getAuthorId() != existing->getAuthorId();
-    publications_.replaceById(id, updated);
+    repositories().publications.replaceById(id, updated);
 
                                                                                           
                                                                             
     int contractsUpdated = 0;
-    for (const auto& c : contracts_) {
+    for (const auto& c : repositories().contracts) {
         if (c->getPublication()->getId() != id) continue;
         c->setTerms(authorChanged ? newAuthor.get() : c->getAuthor(), updated.get(), c->getRoyaltyPercent(),
                     c->getSignDate(), c->getExpiryDate());
@@ -77,7 +78,7 @@ std::string PublishingHouseEditorial::updatePublication(int id, const Publicatio
                                                                                   
     int requestsUpdated = 0;
     if (auto book = std::dynamic_pointer_cast<PrintBook>(updated)) {
-        for (const auto& r : printRequests_) {
+        for (const auto& r : repositories().printRequests) {
             if (r->getPublicationId() != id) continue;
             if ((r->getStatus() == PrintStatus::New || r->getStatus() == PrintStatus::Approved) &&
                 r->getPagesPerCopy() != book->getPageCount()) {
@@ -99,14 +100,14 @@ void PublishingHouseEditorial::removePublication(int id) {
 }
 
 PublicationPtr PublishingHouseEditorial::findPublication(int id) const {
-    return publications_.findById(id);
+    return repositories().publications.findById(id);
 }
 
 std::pair<AuthorPtr, PublicationPtr> PublishingHouseEditorial::checkTerms(
     int authorId, int publicationId, double royaltyPercent, std::string_view signDate,
     std::string_view expiryDate) const {
-    auto author = authors_.findById(authorId);
-    auto publication = publications_.findById(publicationId);
+    auto author = repositories().authors.findById(authorId);
+    auto publication = repositories().publications.findById(publicationId);
     if (publication->getAuthorId() != authorId)
         throw PublishingException("Выбранный автор не является автором этого издания");
     if (royaltyPercent <= 0.0 || royaltyPercent > 100.0)
@@ -122,20 +123,20 @@ Contract& PublishingHouseEditorial::signContract(int authorId, int publicationId
                                         int employeeId) {
     auto [author, publication] =
         checkTerms(authorId, publicationId, royaltyPercent, signDate, expiryDate);
-    if (employeeId != 0) employees_.findById(employeeId);                                   
-    auto contract = std::make_shared<Contract>(contracts_.nextId(), author.get(), publication.get(),
+    if (employeeId != 0) repositories().employees.findById(employeeId);                                   
+    auto contract = std::make_shared<Contract>(repositories().contracts.nextId(), author.get(), publication.get(),
                                                royaltyPercent, std::move(signDate),
                                                std::move(expiryDate));
     contract->setStatus(ContractStatus::Signed);
     contract->setEmployeeId(employeeId);
-    contracts_.add(contract);
+    repositories().contracts.add(contract);
     return *contract;
 }
 
 Contract& PublishingHouseEditorial::updateContract(int contractId, int authorId, int publicationId,
                                           double royaltyPercent, std::string signDate,
                                           std::string expiryDate) {
-    auto contract = contracts_.findById(contractId);
+    auto contract = repositories().contracts.findById(contractId);
     auto [author, publication] =
         checkTerms(authorId, publicationId, royaltyPercent, signDate, expiryDate);
     contract->setTerms(author.get(), publication.get(), royaltyPercent, std::move(signDate),
@@ -143,10 +144,10 @@ Contract& PublishingHouseEditorial::updateContract(int contractId, int authorId,
     return *contract;
 }
 
-void PublishingHouseEditorial::removeContract(int contractId) { contracts_.removeById(contractId); }
+void PublishingHouseEditorial::removeContract(int contractId) { repositories().contracts.removeById(contractId); }
 
 void PublishingHouseEditorial::changeContractStatus(int contractId, ContractStatus status) const {
-    auto contract = contracts_.findById(contractId);
+    auto contract = repositories().contracts.findById(contractId);
     if (const bool reviving = status == ContractStatus::Signed || status == ContractStatus::Active;
         reviving && contract->isExpired(util::todayIso()))
         throw ContractExpiredException(contractId);
@@ -155,13 +156,13 @@ void PublishingHouseEditorial::changeContractStatus(int contractId, ContractStat
 
 std::vector<PublicationPtr> PublishingHouseEditorial::searchByTitle(std::string_view text) const {
     std::string needle = util::toLowerUtf8(text);
-    return publications_.findIf([&needle](const Publication& p) {
-        return util::toLowerUtf8(p.getTitle()).find(needle) != std::string::npos;
+    return repositories().publications.findIf([&needle](const Publication& p) {
+        return util::contains(util::toLowerUtf8(p.getTitle()), needle);
     });
 }
 
 std::vector<PublicationPtr> PublishingHouseEditorial::filterByGenre(std::string_view genre) const {
-    return publications_.findIf([&genre](const Publication& p) { return p.getGenre() == genre; });
+    return repositories().publications.findIf([&genre](const Publication& p) { return p.getGenre() == genre; });
 }
 
 namespace {
@@ -178,10 +179,10 @@ void PublishingHouseEditorial::sortPublicationsByYear() { sortPublications(Publi
 void PublishingHouseEditorial::sortPublications(PublicationSortKey key, bool ascending) {
     using enum PublicationSortKey;
     auto authorName = [this](int id) {
-        if (!authors_.containsId(id)) return std::string();
-        return util::toLowerUtf8(authors_.findById(id)->getFullName());
+        if (!repositories().authors.containsId(id)) return std::string();
+        return util::toLowerUtf8(repositories().authors.findById(id)->getFullName());
     };
-    publications_.sortBy([this, key, ascending, authorName](const PublicationPtr& a, const PublicationPtr& b) {
+    repositories().publications.sortBy([key, ascending, authorName](const PublicationPtr& a, const PublicationPtr& b) {
         int c = 0;
         switch (key) {
             case Id:    c = three(a->getId(), b->getId()); break;
@@ -203,7 +204,7 @@ void PublishingHouseEditorial::sortPublications(PublicationSortKey key, bool asc
 
 void PublishingHouseEditorial::sortContracts(ContractSortKey key, bool ascending) {
     using enum ContractSortKey;
-    contracts_.sortBy([key, ascending](const ContractPtr& a, const ContractPtr& b) {
+    repositories().contracts.sortBy([key, ascending](const ContractPtr& a, const ContractPtr& b) {
         int c = 0;
         switch (key) {
             case Id:         c = three(a->getId(), b->getId()); break;
@@ -217,7 +218,7 @@ void PublishingHouseEditorial::sortContracts(ContractSortKey key, bool ascending
             case SignDate:   c = three(a->getSignDate(), b->getSignDate()); break;
             case ExpiryDate: c = three(a->getExpiryDate(), b->getExpiryDate()); break;
             case Status:
-                c = three(static_cast<int>(a->getStatus()), static_cast<int>(b->getStatus())); break;
+                c = three(util::toUnderlying(a->getStatus()), util::toUnderlying(b->getStatus())); break;
         }
         if (c == 0) return a->getId() < b->getId();
         return ascending ? c < 0 : c > 0;
@@ -238,16 +239,16 @@ std::vector<AuthorPtr> PublishingHouseEditorial::searchAuthors(const std::string
     }
     if (!current.empty()) tokens.push_back(std::move(current));
 
-    return authors_.findIf([&tokens](const Author& a) {
+    return repositories().authors.findIf([&tokens](const Author& a) {
         const std::string full = util::toLowerUtf8(a.getFullName());
-        return std::all_of(tokens.begin(), tokens.end(), [&full](const std::string& token) {
-            return full.find(token) != std::string::npos;
+        return std::ranges::all_of(tokens, [&full](std::string_view token) {
+            return util::contains(full, token);
         });
     });
 }
 
 double PublishingHouseEditorial::calculateRoyalty(int contractId, double revenue) const {
-    auto contract = contracts_.findById(contractId);
+    auto contract = repositories().contracts.findById(contractId);
     if (contract->getStatus() == ContractStatus::Expired ||
         contract->isExpired(util::todayIso()))
         throw ContractExpiredException(contractId);
@@ -255,15 +256,15 @@ double PublishingHouseEditorial::calculateRoyalty(int contractId, double revenue
     return contract->calculateRoyalty(revenue);
 }
 
-void PublishingHousePersistence::loadSampleData() {
-    contracts_.clear();                                                                 
-    catalogOrders_.clear();
-    catalogItems_.clear();
-    printRequests_.clear();
-    publications_.clear();
-    authors_.clear();
-    genres_.clear();
-    printShops_.clear();
+void PublishingHouse::loadSampleData() {
+    repositories().contracts.clear();                                                                 
+    repositories().catalogOrders.clear();
+    repositories().catalogItems.clear();
+    repositories().printRequests.clear();
+    repositories().publications.clear();
+    repositories().authors.clear();
+    repositories().genres.clear();
+    repositories().printShops.clear();
     ensureReferenceData();                                                                  
 
     addAuthor(Author(0, "Иванов", "Алексей", "Сергеевич", "ivanov@example.by", "+375 29 111-22-33"));

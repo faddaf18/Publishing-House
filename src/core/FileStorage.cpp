@@ -20,6 +20,7 @@
 #include "PrintRequest.h"
 #include "PrintShop.h"
 #include "PublishingHouse.h"
+#include "EnumUtils.h"
 
 namespace fs = std::filesystem;
 
@@ -127,11 +128,11 @@ void FileStorage::savePrintHistory(const PublishingHouse& house) const {
     std::ofstream out(toPath(printHistoryFile_), std::ios::trunc);
     if (!out) throw PublishingException(std::format("Не удалось открыть файл для записи: {}", printHistoryFile_));
 
-    for (const auto& request : house.printRequests_) {
+    for (const auto& request : house.data_.printRequests) {
         for (const auto& event : request->getHistory()) {
             out << request->getId() << ' ' << std::quoted(event.date) << ' '
-                << static_cast<int>(event.status) << ' ' << event.employeeId << ' '
-                << std::quoted(event.note) << ' ' << static_cast<int>(event.prevStatus) << ' '
+                << util::toUnderlying(event.status) << ' ' << event.employeeId << ' '
+                << std::quoted(event.note) << ' ' << util::toUnderlying(event.prevStatus) << ' '
                 << event.prevPrinted << ' ' << event.prevExtra << '\n';
         }
     }
@@ -143,7 +144,7 @@ void FileStorage::saveSignatures(const PublishingHouse& house) const {
     fs::remove_all(toPath(signaturesDir_), error);
     bool directoryCreated = false;
 
-    for (const auto& contract : house.contracts_) {
+    for (const auto& contract : house.data_.contracts) {
         const std::array<std::pair<const char*, const std::string*>, 2> signatures{{
             {"author", &contract->getAuthorSignature()},
             {"employee", &contract->getEmployeeSignature()}
@@ -168,7 +169,7 @@ void FileStorage::saveCovers(const PublishingHouse& house) const {
     fs::remove_all(toPath(coversDir_), error);
     bool directoryCreated = false;
 
-    for (const auto& item : house.catalogItems_) {
+    for (const auto& item : house.data_.catalogItems) {
         if (!item->hasCover()) continue;
         if (!directoryCreated) {
             ensureDirectory(coversDir_, error);
@@ -188,22 +189,22 @@ void FileStorage::saveAll(const PublishingHouse& house) const {
     fs::create_directories(toPath(dataDir_), error);
     if (error) throw PublishingException(std::format("Не удалось создать папку: {}", dataDir_));
 
-    save(house.authors_, authorsFile_);
-    save(house.employees_, employeesFile_);
-    save(house.genres_, genresFile_);
-    save(house.publications_, publicationsFile_);
-    save(house.contracts_, contractsFile_);
-    save(house.printShops_, printShopsFile_);
-    save(house.printRequests_, printRequestsFile_);
-    save(house.catalogItems_, catalogFile_);
-    save(house.catalogOrders_, ordersFile_);
+    save(house.data_.authors, authorsFile_);
+    save(house.data_.employees, employeesFile_);
+    save(house.data_.genres, genresFile_);
+    save(house.data_.publications, publicationsFile_);
+    save(house.data_.contracts, contractsFile_);
+    save(house.data_.printShops, printShopsFile_);
+    save(house.data_.printRequests, printRequestsFile_);
+    save(house.data_.catalogItems, catalogFile_);
+    save(house.data_.catalogOrders, ordersFile_);
 
     savePrintHistory(house);
     saveSignatures(house);
     saveCovers(house);
 }
 
-void FileStorage::loadPrintHistory(Repository<PrintRequest>& requests) const {
+void FileStorage::loadPrintHistory(const Repository<PrintRequest>& requests) const {
     std::ifstream history(toPath(printHistoryFile_));
     std::string line;
     while (std::getline(history, line)) {
@@ -344,15 +345,15 @@ void FileStorage::loadAll(PublishingHouse& house) const {
     loadContracts(authors, publications, employees, contracts);
     loadCatalogData(publications, employees, catalogItems, catalogOrders);
 
-    house.authors_ = std::move(authors);
-    house.employees_ = std::move(employees);
-    house.genres_ = std::move(genres);
-    house.publications_ = std::move(publications);
-    house.contracts_ = std::move(contracts);
-    house.printShops_ = std::move(shops);
-    house.printRequests_ = std::move(requests);
-    house.catalogItems_ = std::move(catalogItems);
-    house.catalogOrders_ = std::move(catalogOrders);
+    house.data_.authors = std::move(authors);
+    house.data_.employees = std::move(employees);
+    house.data_.genres = std::move(genres);
+    house.data_.publications = std::move(publications);
+    house.data_.contracts = std::move(contracts);
+    house.data_.printShops = std::move(shops);
+    house.data_.printRequests = std::move(requests);
+    house.data_.catalogItems = std::move(catalogItems);
+    house.data_.catalogOrders = std::move(catalogOrders);
     house.ensureReferenceData();
 }
 
@@ -360,13 +361,13 @@ void FileStorage::saveEmployees(const PublishingHouse& house) const {
     std::error_code ec;
     fs::create_directories(toPath(dataDir_), ec);
     if (ec) throw PublishingException(std::format("Не удалось создать папку: {}", dataDir_));
-    save(house.employees_, employeesFile_);
+    save(house.data_.employees, employeesFile_);
 }
 
 void FileStorage::loadEmployees(PublishingHouse& house) const {
     Repository<Employee> employees;
     load(employees, employeesFile_);
     if (employees.size() == 0) return;                           
-    house.employees_ = std::move(employees);
+    house.data_.employees = std::move(employees);
     house.ensureReferenceData();
 }

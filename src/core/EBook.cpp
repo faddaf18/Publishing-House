@@ -2,6 +2,7 @@
 #include <utility>
 #include <istream>
 #include <ostream>
+#include "EnumUtils.h"
 
 EBook::EBook(int id, std::string title, std::string genre, int year, int authorId,
              double fileSizeMb, EBookFormat format)
@@ -25,7 +26,7 @@ int EBook::productionDays() const {
 }
 
 void EBook::write(std::ostream& os) const {
-    os << fileSizeMb_ << ' ' << static_cast<int>(format_);
+    os << fileSizeMb_ << ' ' << util::toUnderlying(format_);
 }
 
 void EBook::read(std::istream& is) {

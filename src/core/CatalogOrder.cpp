@@ -3,15 +3,16 @@
 #include <iomanip>
 #include <istream>
 #include <ostream>
+#include "EnumUtils.h"
 
                                                                                  
-std::ostream& operator<<(std::ostream& os, const CatalogOrder& o) {
+std::ostream& CatalogOrder::writeRecord(std::ostream& os, const CatalogOrder& o) {
     return os << o.id_ << ' ' << o.publicationId_ << ' ' << std::quoted(o.customer_) << ' ' << o.quantity_ << ' '
-              << o.unitPrice_ << ' ' << std::quoted(o.date_) << ' ' << static_cast<int>(o.status_) << ' '
+              << o.unitPrice_ << ' ' << std::quoted(o.date_) << ' ' << util::toUnderlying(o.status_) << ' '
               << o.employeeId_;
 }
 
-std::istream& operator>>(std::istream& is, CatalogOrder& o) {
+std::istream& CatalogOrder::readRecord(std::istream& is, CatalogOrder& o) {
     int id;
     int pub;
     int quantity;

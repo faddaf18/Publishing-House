@@ -2,6 +2,7 @@
                                              
 #include <cstddef>
 #include <algorithm>
+#include <ranges>
 #include <cstdint>
 #include <array>
 #include <chrono>
@@ -10,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "EnumUtils.h"
 
 namespace util {
 
@@ -35,6 +37,21 @@ inline unsigned char byteValue(std::byte value) noexcept {
     return std::to_integer<unsigned char>(value);
 }
 
+inline unsigned byteBits(std::byte value) noexcept {
+    return std::to_integer<unsigned>(value);
+}
+
+// Проверяет наличие значения в диапазоне (аналог std::ranges::contains из C++23).
+template <std::ranges::input_range Range, typename Value>
+bool containsValue(const Range& range, const Value& value) {
+    return std::ranges::any_of(range, [&value](const auto& item) { return item == value; });
+}
+
+// Аналог std::string::contains из C++23, доступный в режиме C++20.
+inline bool contains(std::string_view text, std::string_view needle) {
+    return needle.empty() || !std::ranges::search(text, needle).empty();
+}
+
 inline std::string toLowerUtf8(std::string_view s) {
     std::string out;
     out.reserve(s.size());
@@ -46,7 +63,7 @@ inline std::string toLowerUtf8(std::string_view s) {
             ++i;
         } else if ((lead & std::byte{0xE0}) == std::byte{0xC0} && i + 1 < s.size()) {
             const std::byte continuation = asByte(s[i + 1]);
-            unsigned cp = ((c & 0x1Fu) << 6) | (byteValue(continuation) & 0x3Fu);
+            unsigned cp = ((byteBits(lead) & 0x1Fu) << 6) | (byteBits(continuation) & 0x3Fu);
             if (cp >= 0x0410 && cp <= 0x042F) cp += 0x20;                     
             else if (cp >= 0x0400 && cp <= 0x040F) cp += 0x50;             
             out += static_cast<char>(0xC0 | (cp >> 6));
@@ -77,7 +94,7 @@ inline bool isValidName(const std::string& s, std::size_t maxLen = 40) {
             i += 1;
         } else if ((lead & std::byte{0xE0}) == std::byte{0xC0} && i + 1 < s.size() &&
                    (asByte(s[i + 1]) & std::byte{0xC0}) == std::byte{0x80}) {
-            cp = ((c & 0x1Fu) << 6) | (byteValue(asByte(s[i + 1])) & 0x3Fu);
+            cp = ((byteBits(lead) & 0x1Fu) << 6) | (byteBits(asByte(s[i + 1])) & 0x3Fu);
             i += 2;
         } else {
             return false;                                      
@@ -98,9 +115,9 @@ inline bool isValidName(const std::string& s, std::size_t maxLen = 40) {
 }
 
                                                                                
-inline bool isValidTitle(const std::string& s, std::size_t maxLen = 300) {
+inline bool isValidTitle(std::string_view s, std::size_t maxLen = 300) {
     if (s.empty() || s.size() > maxLen) return false;
-    return std::none_of(s.begin(), s.end(), [](unsigned char c) { return c < 0x20 || c == 0x7F; });
+    return std::ranges::none_of(s, [](unsigned char c) { return c < 0x20 || c == 0x7F; });
 }
 
                                         
@@ -221,26 +238,26 @@ inline bool isValidEmailLocalPart(std::string_view localPart) {
         return isAsciiLetter(value) || (value >= '0' && value <= '9') ||
                value == '.' || value == '_' || value == '%' || value == '+' || value == '-';
     };
-    return !localPart.empty() && std::all_of(localPart.begin(), localPart.end(), isAllowed);
+    return !localPart.empty() && std::ranges::all_of(localPart, isAllowed);
 }
 
 inline bool isValidEmailDomain(std::string_view domain) {
-    const auto isAllowed = [](char value) {
-        return isAsciiLetter(value) || (value >= '0' && value <= '9') || value == '.' || value == '-';
-    };
-    if (!std::all_of(domain.begin(), domain.end(), isAllowed)) return false;
+    if (const auto isAllowed = [](char value) {
+            return isAsciiLetter(value) || (value >= '0' && value <= '9') || value == '.' || value == '-';
+        };
+        !std::ranges::all_of(domain, isAllowed)) {
+        return false;
+    }
     const std::size_t lastDot = domain.rfind('.');
     if (lastDot == std::string_view::npos || lastDot == 0 || domain.size() - lastDot - 1 < 2) {
         return false;
     }
-    return std::all_of(domain.begin() + static_cast<std::ptrdiff_t>(lastDot + 1), domain.end(), isAsciiLetter);
+    return std::ranges::all_of(domain.substr(lastDot + 1), isAsciiLetter);
 }
 
 inline bool isValidEmail(std::string_view email) {
+    if (std::ranges::count(email, '@') != 1 || email.front() == '@') return false;
     const std::size_t at = email.find('@');
-    if (at == std::string_view::npos || at == 0 || email.find('@', at + 1) != std::string_view::npos) {
-        return false;
-    }
     return isValidEmailLocalPart(email.substr(0, at)) && isValidEmailDomain(email.substr(at + 1));
 }
 
@@ -267,8 +284,7 @@ inline std::size_t utf8SequenceLength(const std::string& value, std::size_t offs
 inline bool isValidLogin(const std::string& value) {
     if (value.empty() || value.size() > 60) return false;                           
     for (std::size_t index = 0; index < value.size();) {
-        const auto current = static_cast<unsigned char>(value[index]);
-        if (current < 0x80) {
+        if (const auto current = static_cast<unsigned char>(value[index]); current < 0x80) {
             if (const bool latinOrDigit = (current >= 'A' && current <= 'Z') ||
                                           (current >= 'a' && current <= 'z') ||
                                           (current >= '0' && current <= '9');

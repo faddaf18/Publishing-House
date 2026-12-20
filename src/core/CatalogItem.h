@@ -33,8 +33,12 @@ public:
 
     friend bool operator==(const CatalogItem& left, const CatalogItem& right) { return left.publicationId_ == right.publicationId_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const CatalogItem& c);
-    friend std::istream& operator>>(std::istream& is, CatalogItem& c);
+    friend std::ostream& operator<<(std::ostream& os, const CatalogItem& c) { return CatalogItem::writeRecord(os, c); }
+    friend std::istream& operator>>(std::istream& is, CatalogItem& c) { return CatalogItem::readRecord(is, c); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const CatalogItem& c);
+    static std::istream& readRecord(std::istream& is, CatalogItem& c);
 };
 
 using CatalogItemPtr = std::shared_ptr<CatalogItem>;

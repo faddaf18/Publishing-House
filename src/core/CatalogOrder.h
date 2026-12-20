@@ -57,8 +57,12 @@ public:
 
     friend bool operator==(const CatalogOrder& left, const CatalogOrder& right) { return left.id_ == right.id_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const CatalogOrder& o);
-    friend std::istream& operator>>(std::istream& is, CatalogOrder& o);
+    friend std::ostream& operator<<(std::ostream& os, const CatalogOrder& o) { return CatalogOrder::writeRecord(os, o); }
+    friend std::istream& operator>>(std::istream& is, CatalogOrder& o) { return CatalogOrder::readRecord(is, o); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const CatalogOrder& o);
+    static std::istream& readRecord(std::istream& is, CatalogOrder& o);
 };
 
 using CatalogOrderPtr = std::shared_ptr<CatalogOrder>;

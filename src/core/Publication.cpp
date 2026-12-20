@@ -24,14 +24,14 @@ void Publication::setYear(int year) {
 }
 
                                                                          
-std::ostream& operator<<(std::ostream& os, const Publication& p) {
+std::ostream& Publication::writeRecord(std::ostream& os, const Publication& p) {
     os << p.typeName() << ' ' << p.id_ << ' ' << std::quoted(p.title_) << ' '
        << std::quoted(p.genre_) << ' ' << p.year_ << ' ' << p.authorId_ << ' ';
     p.write(os);
     return os;
 }
 
-std::istream& operator>>(std::istream& is, Publication& p) {
+std::istream& Publication::readRecord(std::istream& is, Publication& p) {
     std::string tag;
     is >> tag;
     if (tag != p.typeName()) {

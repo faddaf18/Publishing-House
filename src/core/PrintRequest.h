@@ -120,7 +120,7 @@ struct PrintEvent {
 class PrintRequest;
 
 class PrintRequestState {
-protected:
+private:
     int id_ = 0;
     int publicationId_ = 0;
     int shopId_ = 0;
@@ -174,9 +174,6 @@ public:
     void setExtraCosts(double value) { extraCosts_ = value; }
     void setPlannedDate(std::string_view value) { plannedDate_.assign(value); }
     void setNote(std::string_view value) { note_.assign(value); }
-
-    friend std::ostream& operator<<(std::ostream& os, const PrintRequest& request);
-    friend std::istream& operator>>(std::istream& is, PrintRequest& request);
 };
 
 class PrintRequest : public PrintRequestState {
@@ -193,26 +190,38 @@ public:
     PrintEvent undoLast() {
         PrintEvent event = history_.back();
         history_.pop_back();
-        status_ = event.prevStatus;
-        printedPages_ = event.prevPrinted;
-        extraCosts_ = event.prevExtra;
+        setStatus(event.prevStatus);
+        setPrintedPages(event.prevPrinted);
+        setExtraCosts(event.prevExtra);
         return event;
     }
 
-    long long totalPages() const { return copies_ * pagesPerCopy_; }
+    long long totalPages() const { return getCopies() * getPagesPerCopy(); }
     int progressPercent() const;
-    bool isFinal() const { return status_ == PrintStatus::Delivered || status_ == PrintStatus::Cancelled; }
+    bool isFinal() const { return getStatus() == PrintStatus::Delivered || getStatus() == PrintStatus::Cancelled; }
     bool isActive() const {
-        return status_ == PrintStatus::New || status_ == PrintStatus::Approved ||
-               status_ == PrintStatus::Printing || status_ == PrintStatus::Binding;
+        using enum PrintStatus;
+        const PrintStatus current = getStatus();
+        return current == New || current == Approved || current == Printing || current == Binding;
     }
 
     double estimate(const PrintShop& shop) const;
     double spent(const PrintShop& shop) const;
 
     friend bool operator==(const PrintRequest& left, const PrintRequest& right) {
-        return left.id_ == right.id_;
+        return left.getId() == right.getId();
     }
+
+    friend std::ostream& operator<<(std::ostream& os, const PrintRequest& request) {
+        return PrintRequest::writeRecord(os, request);
+    }
+    friend std::istream& operator>>(std::istream& is, PrintRequest& request) {
+        return PrintRequest::readRecord(is, request);
+    }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const PrintRequest& request);
+    static std::istream& readRecord(std::istream& is, PrintRequest& request);
 };
 
 using PrintRequestPtr = std::shared_ptr<PrintRequest>;

@@ -47,7 +47,7 @@ inline void loginField(QLineEdit* edit) { applyPattern(edit, R"re([\p{L}\p{N}._\
 
                                                       
 inline bool isValidTitle(const QString& s) {
-    return std::any_of(s.begin(), s.end(), [](QChar character) {
+    return std::ranges::any_of(s, [](QChar character) {
         return character.isLetterOrNumber();
     });
 }

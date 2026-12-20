@@ -3,6 +3,7 @@
 #include <QAbstractTableModel>
 #include "core/Genre.h"
 #include "core/Publication.h"
+#include "core/EnumUtils.h"
 #include "core/Repository.h"
 
 class GenreTableModel : public QAbstractTableModel {
@@ -10,13 +11,13 @@ class GenreTableModel : public QAbstractTableModel {
     const Repository<Genre>& repo_;
     const Repository<Publication>& publications_;                                
 public:
-    enum class Column { ColDelete = 0, ColId, ColName, ColUsage, ColEdit, ColumnCountValue };
-    static constexpr int ColDelete = static_cast<int>(Column::ColDelete);
-    static constexpr int ColId = static_cast<int>(Column::ColId);
-    static constexpr int ColName = static_cast<int>(Column::ColName);
-    static constexpr int ColUsage = static_cast<int>(Column::ColUsage);
-    static constexpr int ColEdit = static_cast<int>(Column::ColEdit);
-    static constexpr int ColumnCount = static_cast<int>(Column::ColumnCountValue);
+    enum class Column { Delete = 0, Id, Name, Usage, Edit, Count };
+    static constexpr int ColDelete = util::toUnderlying(Column::Delete);
+    static constexpr int ColId = util::toUnderlying(Column::Id);
+    static constexpr int ColName = util::toUnderlying(Column::Name);
+    static constexpr int ColUsage = util::toUnderlying(Column::Usage);
+    static constexpr int ColEdit = util::toUnderlying(Column::Edit);
+    static constexpr int ColumnCount = util::toUnderlying(Column::Count);
 
     GenreTableModel(const Repository<Genre>& repo, const Repository<Publication>& publications,
                     QObject* parent = nullptr);

@@ -19,6 +19,7 @@
 #include "core/Exceptions.h"
 #include "core/PrintBook.h"
 #include "core/Utils.h"
+#include "core/EnumUtils.h"
 
 PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* parent,
                                        const PrintRequest* existing)
@@ -41,11 +42,11 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
     copiesSpin_->setSuffix(" экз.");
     bindingBox_ = makeQtOwned<QComboBox>(this);
     for (BindingType b : {BindingType::Perfect, BindingType::Hardcover, BindingType::Sewn, BindingType::Spiral})
-        bindingBox_->addItem(QString::fromUtf8(toString(b)), static_cast<int>(b));
+        bindingBox_->addItem(QString::fromUtf8(toString(b)), util::toUnderlying(b));
     priorityBox_ = makeQtOwned<QComboBox>(this);
-    priorityBox_->addItem(QString::fromUtf8(toString(PrintPriority::Normal)), static_cast<int>(PrintPriority::Normal));
+    priorityBox_->addItem(QString::fromUtf8(toString(PrintPriority::Normal)), util::toUnderlying(PrintPriority::Normal));
     priorityBox_->addItem(QString::fromUtf8(toString(PrintPriority::Urgent)) + " (+20 % к стоимости, срок короче)",
-                          static_cast<int>(PrintPriority::Urgent));
+                          util::toUnderlying(PrintPriority::Urgent));
 
                                                          
     statusBox_ = makeQtOwned<QComboBox>(this);
@@ -129,9 +130,9 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
         publicationBox_->setCurrentIndex(publicationBox_->findData(existing->getPublicationId()));
         shopBox_->setCurrentIndex(shopBox_->findData(existing->getShopId()));
         copiesSpin_->setValue(static_cast<int>(existing->getCopies()));
-        bindingBox_->setCurrentIndex(bindingBox_->findData(static_cast<int>(existing->getBinding())));
-        priorityBox_->setCurrentIndex(priorityBox_->findData(static_cast<int>(existing->getPriority())));
-        statusBox_->setCurrentIndex(statusBox_->findData(static_cast<int>(existing->getStatus())));
+        bindingBox_->setCurrentIndex(bindingBox_->findData(util::toUnderlying(existing->getBinding())));
+        priorityBox_->setCurrentIndex(priorityBox_->findData(util::toUnderlying(existing->getPriority())));
+        statusBox_->setCurrentIndex(statusBox_->findData(util::toUnderlying(existing->getStatus())));
         printedSpin_->setValue(static_cast<double>(existing->getPrintedPages()));
         extraSpin_->setValue(existing->getExtraCosts());
         createdEdit_->setDate(QDate::fromString(QString::fromStdString(existing->getCreatedDate()), Qt::ISODate));

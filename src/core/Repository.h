@@ -1,6 +1,7 @@
 #pragma once
                                                                                  
 #include <algorithm>
+#include <ranges>
 #include <cstddef>
 #include <iterator>
 #include <memory>
@@ -23,8 +24,7 @@ public:
     }
 
     void removeById(int id) {
-        auto it = std::find_if(items_.begin(), items_.end(),
-                               [id](const Ptr& p) { return p->getId() == id; });
+        auto it = std::ranges::find_if(items_, [id](const Ptr& p) { return p->getId() == id; });
         if (it == items_.end()) throw ObjectNotFoundException(id);
         items_.erase(it);
     }
@@ -32,14 +32,13 @@ public:
                                                                        
     void replaceById(int id, Ptr item) {
         if (!item || item->getId() != id) throw InvalidInputException("объект");
-        auto it = std::find_if(items_.begin(), items_.end(), [id](const Ptr& p) { return p->getId() == id; });
+        auto it = std::ranges::find_if(items_, [id](const Ptr& p) { return p->getId() == id; });
         if (it == items_.end()) throw ObjectNotFoundException(id);
         *it = std::move(item);
     }
 
     Ptr findById(int id) const {
-        auto it = std::find_if(items_.begin(), items_.end(),
-                               [id](const Ptr& p) { return p->getId() == id; });
+        auto it = std::ranges::find_if(items_, [id](const Ptr& p) { return p->getId() == id; });
         if (it == items_.end()) throw ObjectNotFoundException(id);
         return *it;
     }
@@ -55,7 +54,7 @@ public:
 
                                       
     template <typename Cmp>
-    void sortBy(Cmp cmp) { std::stable_sort(items_.begin(), items_.end(), cmp); }
+    void sortBy(Cmp cmp) { std::ranges::stable_sort(items_, cmp); }
 
     int nextId() const {
         int maxId = 0;
@@ -64,7 +63,7 @@ public:
     }
 
     bool containsId(int id) const {
-        return std::any_of(items_.begin(), items_.end(), [id](const Ptr& item) { return item->getId() == id; });
+        return std::ranges::any_of(items_, [id](const Ptr& item) { return item->getId() == id; });
     }
 
     std::size_t size() const { return items_.size(); }

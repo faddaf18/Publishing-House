@@ -39,8 +39,12 @@ public:
 
     friend bool operator==(const Publication& left, const Publication& right) { return left.id_ == right.id_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const Publication& p);
-    friend std::istream& operator>>(std::istream& is, Publication& p);
+    friend std::ostream& operator<<(std::ostream& os, const Publication& p) { return Publication::writeRecord(os, p); }
+    friend std::istream& operator>>(std::istream& is, Publication& p) { return Publication::readRecord(is, p); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const Publication& p);
+    static std::istream& readRecord(std::istream& is, Publication& p);
 };
 
 using PublicationPtr = std::shared_ptr<Publication>;

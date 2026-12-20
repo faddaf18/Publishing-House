@@ -39,8 +39,12 @@ public:
         return left.id_ <=> right.id_;
     }
 
-    friend std::ostream& operator<<(std::ostream& os, const Author& a);
-    friend std::istream& operator>>(std::istream& is, Author& a);
+    friend std::ostream& operator<<(std::ostream& os, const Author& a) { return Author::writeRecord(os, a); }
+    friend std::istream& operator>>(std::istream& is, Author& a) { return Author::readRecord(is, a); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const Author& a);
+    static std::istream& readRecord(std::istream& is, Author& a);
 };
 
 using AuthorPtr = std::shared_ptr<Author>;

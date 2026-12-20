@@ -26,8 +26,12 @@ public:
 
     friend bool operator==(const Employee& left, const Employee& right) { return left.id_ == right.id_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const Employee& e);
-    friend std::istream& operator>>(std::istream& is, Employee& e);
+    friend std::ostream& operator<<(std::ostream& os, const Employee& e) { return Employee::writeRecord(os, e); }
+    friend std::istream& operator>>(std::istream& is, Employee& e) { return Employee::readRecord(is, e); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const Employee& e);
+    static std::istream& readRecord(std::istream& is, Employee& e);
 };
 
 using EmployeePtr = std::shared_ptr<Employee>;

@@ -7,6 +7,7 @@
 #include "PrintBook.h"
 #include "PublishingHouse.h"
 #include "Utils.h"
+#include "EnumUtils.h"
 
 namespace {
 template <typename T>
@@ -84,29 +85,29 @@ void checkShopData(const std::string& name, const std::string& city, const std::
 void PublishingHousePrint::addPrintShop(const std::string& name, const std::string& city,
                                    const std::string& address, double pricePerPage, double setupFee) {
     checkShopData(name, city, address, pricePerPage, setupFee);
-    printShops_.add(std::make_shared<PrintShop>(printShops_.nextId(), name, city, address, pricePerPage, setupFee));
+    repositories().printShops.add(std::make_shared<PrintShop>(repositories().printShops.nextId(), name, city, address, pricePerPage, setupFee));
 }
 
 void PublishingHousePrint::updatePrintShop(int id, const std::string& name, const std::string& city,
                                       const std::string& address, double pricePerPage, double setupFee) const {
-    auto shop = printShops_.findById(id);
+    auto shop = repositories().printShops.findById(id);
     checkShopData(name, city, address, pricePerPage, setupFee);
     *shop = PrintShop(id, name, city, address, pricePerPage, setupFee);
 }
 
 int PublishingHousePrint::shopUsage(int shopId) const {
     int n = 0;
-    for (const auto& r : printRequests_) if (r->getShopId() == shopId) ++n;
+    for (const auto& r : repositories().printRequests) if (r->getShopId() == shopId) ++n;
     return n;
 }
 
 void PublishingHousePrint::removePrintShop(int id) {
-    auto shop = printShops_.findById(id);
+    auto shop = repositories().printShops.findById(id);
     if (const int used = shopUsage(id); used > 0) {
         throw PublishingException(std::format("По типографии «{}» есть заявки ({}), удалить её нельзя",
                                                 shop->getName(), used));
     }
-    printShops_.removeById(id);
+    repositories().printShops.removeById(id);
 }
 
                                                      
@@ -120,20 +121,20 @@ PrintRequest& PublishingHousePrint::createPrintRequest(const PrintRequestCreatio
     const PrintPriority priority = data.priority;
     const double extraCosts = data.extraCosts;
     const std::string& note = data.note;
-    auto publication = publications_.findById(publicationId);
+    auto publication = repositories().publications.findById(publicationId);
     auto book = std::dynamic_pointer_cast<PrintBook>(publication);
     if (!book) throw InvalidInputException("издание (электронную книгу печатать не нужно)");
-    printShops_.findById(shopId);
-    if (employeeId != 0) employees_.findById(employeeId);
+    repositories().printShops.findById(shopId);
+    if (employeeId != 0) repositories().employees.findById(employeeId);
     if (copies < 1 || copies > 1000000) throw InvalidInputException("тираж (от 1 до 1 000 000)");
     if (extraCosts < 0 || extraCosts > 1000000) throw InvalidInputException("дополнительные расходы");
     if (!note.empty() && !util::isValidTitle(note, 200)) throw InvalidInputException("примечание");
 
     auto request = std::make_shared<PrintRequest>(PrintRequestInit{
-        printRequests_.nextId(), publicationId, shopId, employeeId, copies, book->getPageCount(), binding,
+        repositories().printRequests.nextId(), publicationId, shopId, employeeId, copies, book->getPageCount(), binding,
         priority, today, util::addDays(today, calcPrintDays(copies, binding, priority)), note, extraCosts});
     request->addEvent({today, PrintStatus::New, employeeId, "Заявка создана", PrintStatus::New, 0, extraCosts});
-    printRequests_.add(request);
+    repositories().printRequests.add(request);
     return *request;
 }
 
@@ -145,9 +146,9 @@ void PublishingHousePrint::updatePrintRequest(int id, const PrintRequestUpdate& 
     const PrintPriority priority = data.priority;
     const double extraCosts = data.extraCosts;
     const std::string& note = data.note;
-    auto r = printRequests_.findById(id);
-    printShops_.findById(shopId);
-    if (employeeId != 0) employees_.findById(employeeId);
+    auto r = repositories().printRequests.findById(id);
+    repositories().printShops.findById(shopId);
+    if (employeeId != 0) repositories().employees.findById(employeeId);
     if (copies < 1 || copies > 1000000) throw InvalidInputException("тираж (от 1 до 1 000 000)");
     if (extraCosts < 0 || extraCosts > 1000000) throw InvalidInputException("дополнительные расходы");
     if (!note.empty() && !util::isValidTitle(note, 200)) throw InvalidInputException("примечание");
@@ -180,9 +181,9 @@ void PublishingHousePrint::updatePrintRequest(int id, const PrintRequestUpdate& 
 void PublishingHousePrint::changePrintStatus(int id, PrintStatus next, int employeeId, const std::string& today,
                                         const std::string& note) const {
     using enum PrintStatus;
-    auto r = printRequests_.findById(id);
-    if (employeeId != 0) employees_.findById(employeeId);
-    if (const auto allowed = allowedNext(r->getStatus()); std::find(allowed.begin(), allowed.end(), next) == allowed.end()) {
+    auto r = repositories().printRequests.findById(id);
+    if (employeeId != 0) repositories().employees.findById(employeeId);
+    if (const auto allowed = allowedNext(r->getStatus()); !util::containsValue(allowed, next)) {
         throw PublishingException(std::format("Недопустимый переход статуса: «{}» → «{}»",
                                                 toString(r->getStatus()), toString(next)));
     }
@@ -196,9 +197,10 @@ void PublishingHousePrint::changePrintStatus(int id, PrintStatus next, int emplo
 }
 
 void PublishingHousePrint::updatePrintProgress(int id, long long printedPages, int employeeId, const std::string& today) const {
-    auto r = printRequests_.findById(id);
-    if (employeeId != 0) employees_.findById(employeeId);
-    if (r->getStatus() != PrintStatus::Approved && r->getStatus() != PrintStatus::Printing)
+    using enum PrintStatus;
+    auto r = repositories().printRequests.findById(id);
+    if (employeeId != 0) repositories().employees.findById(employeeId);
+    if (r->getStatus() != Approved && r->getStatus() != Printing)
         throw PublishingException("Ход печати можно менять, когда заявка «Согласована» или «Печатается»");
     if (printedPages < 0)
         throw InvalidInputException("напечатано страниц (не может быть меньше нуля)");
@@ -211,12 +213,12 @@ void PublishingHousePrint::updatePrintProgress(int id, long long printedPages, i
     const double beforeExtra = r->getExtraCosts();
     r->setPrintedPages(printedPages);
     std::string note;
-    if (before == PrintStatus::Approved && printedPages > 0) {
-        r->setStatus(PrintStatus::Printing);
+    if (before == Approved && printedPages > 0) {
+        r->setStatus(Printing);
         note = "; печать начата";
     }
     if (printedPages == r->totalPages()) {
-        r->setStatus(PrintStatus::Binding);
+        r->setStatus(Binding);
         note += "; печать завершена, начат переплёт";
     }
                                                                    
@@ -226,7 +228,7 @@ void PublishingHousePrint::updatePrintProgress(int id, long long printedPages, i
 }
 
 std::string PublishingHousePrint::undoPrintAction(int id) const {
-    auto r = printRequests_.findById(id);
+    auto r = repositories().printRequests.findById(id);
     if (r->getHistory().size() < 2) throw PublishingException("Отменять нечего: в истории только создание заявки");
     if (!r->canUndo())
         throw PublishingException("Это действие нельзя отменить: оно записано старой версией программы");
@@ -235,48 +237,55 @@ std::string PublishingHousePrint::undoPrintAction(int id) const {
 }
 
 void PublishingHousePrint::removePrintRequest(int id) {
-    auto r = printRequests_.findById(id);
-    if (r->getStatus() == PrintStatus::Printing || r->getStatus() == PrintStatus::Binding)
+    if (const auto r = repositories().printRequests.findById(id);
+        r->getStatus() == PrintStatus::Printing || r->getStatus() == PrintStatus::Binding)
         throw PublishingException("Заявка в работе (печать или переплёт), удалить её нельзя");
-    printRequests_.removeById(id);
+    repositories().printRequests.removeById(id);
 }
 
 double PublishingHousePrint::printEstimate(int requestId) const {
-    auto r = printRequests_.findById(requestId);
-    return r->estimate(*printShops_.findById(r->getShopId()));
+    auto r = repositories().printRequests.findById(requestId);
+    return r->estimate(*repositories().printShops.findById(r->getShopId()));
 }
 
 double PublishingHousePrint::printSpent(int requestId) const {
-    auto r = printRequests_.findById(requestId);
-    return r->spent(*printShops_.findById(r->getShopId()));
+    auto r = repositories().printRequests.findById(requestId);
+    return r->spent(*repositories().printShops.findById(r->getShopId()));
 }
 
-void PublishingHousePrint::sortPrintRequests(PrintSortKey key, bool ascending) {
+namespace {
+std::string requestTitle(const PublishingHouseData& data, const PrintRequest& request) {
+    return util::toLowerUtf8(data.publications.findById(request.getPublicationId())->getTitle());
+}
+
+double requestEstimate(const PublishingHouseData& data, const PrintRequest& request) {
+    return request.estimate(*data.printShops.findById(request.getShopId()));
+}
+
+double requestSpent(const PublishingHouseData& data, const PrintRequest& request) {
+    return request.spent(*data.printShops.findById(request.getShopId()));
+}
+
+int comparePrintRequests(const PublishingHouseData& data, PrintSortKey key,
+                         const PrintRequest& a, const PrintRequest& b) {
     using enum PrintSortKey;
-    printRequests_.sortBy([this, key, ascending](const PrintRequestPtr& a, const PrintRequestPtr& b) {
-        int c = 0;
-        switch (key) {
-            case PrintSortKey::Id: c = three(a->getId(), b->getId()); break;
-            case PrintSortKey::Publication: {
-                auto title = [this](const PrintRequestPtr& r) {
-                    return util::toLowerUtf8(publications_.findById(r->getPublicationId())->getTitle());
-                };
-                c = three(title(a), title(b));
-                break;
-            }
-            case PrintSortKey::Status:
-                c = three(static_cast<int>(a->getStatus()), static_cast<int>(b->getStatus())); break;
-            case PrintSortKey::Planned: c = three(a->getPlannedDate(), b->getPlannedDate()); break;
-            case PrintSortKey::Progress: c = three(a->progressPercent(), b->progressPercent()); break;
-            case PrintSortKey::Estimate:                                                                        
-                c = three(a->estimate(*printShops_.findById(a->getShopId())),
-                          b->estimate(*printShops_.findById(b->getShopId())));
-                break;
-            case PrintSortKey::Spent:
-                c = three(a->spent(*printShops_.findById(a->getShopId())),
-                          b->spent(*printShops_.findById(b->getShopId())));
-                break;
-        }
+    switch (key) {
+        case Id:        return three(a.getId(), b.getId());
+        case Publication: return three(requestTitle(data, a), requestTitle(data, b));
+        case Status:    return three(util::toUnderlying(a.getStatus()), util::toUnderlying(b.getStatus()));
+        case Planned:   return three(a.getPlannedDate(), b.getPlannedDate());
+        case Progress:  return three(a.progressPercent(), b.progressPercent());
+        case Estimate:  return three(requestEstimate(data, a), requestEstimate(data, b));
+        case Spent:     return three(requestSpent(data, a), requestSpent(data, b));
+    }
+    return 0;
+}
+}  // namespace
+
+void PublishingHousePrint::sortPrintRequests(PrintSortKey key, bool ascending) {
+    repositories().printRequests.sortBy([&data = repositories(), key, ascending](const PrintRequestPtr& a,
+                                                                              const PrintRequestPtr& b) {
+        const int c = comparePrintRequests(data, key, *a, *b);
         if (c == 0) return a->getId() < b->getId();
         return ascending ? c < 0 : c > 0;
     });
@@ -285,13 +294,13 @@ void PublishingHousePrint::sortPrintRequests(PrintSortKey key, bool ascending) {
                                                                                                          
 std::string PublishingHousePrint::editPrintRequest(int id, const PrintRequestData& d, int employeeId,
                                               const std::string& today) const {
-    auto r = printRequests_.findById(id);
-    auto publication = publications_.findById(d.publicationId);
+    auto r = repositories().printRequests.findById(id);
+    auto publication = repositories().publications.findById(d.publicationId);
     auto book = std::dynamic_pointer_cast<PrintBook>(publication);
     if (!book) throw InvalidInputException("издание (печатать можно только печатную книгу)");
-    auto shop = printShops_.findById(d.shopId);
-    if (employeeId != 0) employees_.findById(employeeId);
-    if (d.creatorId != 0) employees_.findById(d.creatorId);
+    auto shop = repositories().printShops.findById(d.shopId);
+    if (employeeId != 0) repositories().employees.findById(employeeId);
+    if (d.creatorId != 0) repositories().employees.findById(d.creatorId);
     const bool publicationChanged = d.publicationId != r->getPublicationId();
     const int pages = publicationChanged ? book->getPageCount() : r->getPagesPerCopy();
     const long long total = d.copies * pages;
@@ -302,8 +311,8 @@ std::string PublishingHousePrint::editPrintRequest(int id, const PrintRequestDat
     auto changed = [&changes](const std::string& what, const std::string& from, const std::string& to) {
         if (from != to) changes.emplace_back(std::format("{}: {} → {}", what, from, to));
     };
-    changed("издание", publications_.findById(r->getPublicationId())->getTitle(), publication->getTitle());
-    changed("типография", printShops_.findById(r->getShopId())->getName(), shop->getName());
+    changed("издание", repositories().publications.findById(r->getPublicationId())->getTitle(), publication->getTitle());
+    changed("типография", repositories().printShops.findById(r->getShopId())->getName(), shop->getName());
     changed("тираж", std::to_string(r->getCopies()), std::to_string(d.copies));
     changed("переплёт", toString(r->getBinding()), toString(d.binding));
     changed("срочность", toString(r->getPriority()), toString(d.priority));

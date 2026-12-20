@@ -48,54 +48,61 @@ enum class PublicationSortKey { Id, Title, Author, Genre, Year, Type, Cost, Days
 enum class PrintSortKey { Id, Publication, Status, Planned, Progress, Estimate, Spent };
 enum class ContractSortKey { Id, AuthorName, PublicationTitle, Royalty, SignDate, ExpiryDate, Status };
 
+struct PublishingHouseData {
+    Repository<Author> authors;
+    Repository<Publication> publications;
+    Repository<Contract> contracts;
+    Repository<Genre> genres;
+    Repository<Employee> employees;
+    Repository<PrintShop> printShops;
+    Repository<PrintRequest> printRequests;
+    Repository<CatalogItem> catalogItems;
+    Repository<CatalogOrder> catalogOrders;
+};
+
 class PublishingHouseState {
-protected:
-    Repository<Author> authors_;
-    Repository<Publication> publications_;
-    Repository<Contract> contracts_;
-    Repository<Genre> genres_;
-    Repository<Employee> employees_;
-    Repository<PrintShop> printShops_;
-    Repository<PrintRequest> printRequests_;
-    Repository<CatalogItem> catalogItems_;
-    Repository<CatalogOrder> catalogOrders_;
-
-    void removePublicationRecords(int id) {
-        publications_.findById(id);
-        std::vector<int> contractIds;
-        for (const auto& contract : contracts_) {
-            if (contract->getPublication()->getId() == id) contractIds.push_back(contract->getId());
-        }
-        for (const int contractId : contractIds) contracts_.removeById(contractId);
-
-        std::vector<int> requestIds;
-        for (const auto& request : printRequests_) {
-            if (request->getPublicationId() == id) requestIds.push_back(request->getId());
-        }
-        for (const int requestId : requestIds) printRequests_.removeById(requestId);
-
-        std::vector<int> orderIds;
-        for (const auto& order : catalogOrders_) {
-            if (order->getPublicationId() == id) orderIds.push_back(order->getId());
-        }
-        for (const int orderId : orderIds) catalogOrders_.removeById(orderId);
-
-        if (catalogItems_.containsId(id)) catalogItems_.removeById(id);
-        publications_.removeById(id);
-    }
+    PublishingHouseData data_;
 
     friend class FileStorage;
 
+protected:
+    PublishingHouseData& repositories() { return data_; }
+    const PublishingHouseData& repositories() const { return data_; }
+
+    void removePublicationRecords(int id) {
+        data_.publications.findById(id);
+        std::vector<int> contractIds;
+        for (const auto& contract : data_.contracts) {
+            if (contract->getPublication()->getId() == id) contractIds.push_back(contract->getId());
+        }
+        for (const int contractId : contractIds) data_.contracts.removeById(contractId);
+
+        std::vector<int> requestIds;
+        for (const auto& request : data_.printRequests) {
+            if (request->getPublicationId() == id) requestIds.push_back(request->getId());
+        }
+        for (const int requestId : requestIds) data_.printRequests.removeById(requestId);
+
+        std::vector<int> orderIds;
+        for (const auto& order : data_.catalogOrders) {
+            if (order->getPublicationId() == id) orderIds.push_back(order->getId());
+        }
+        for (const int orderId : orderIds) data_.catalogOrders.removeById(orderId);
+
+        if (data_.catalogItems.containsId(id)) data_.catalogItems.removeById(id);
+        data_.publications.removeById(id);
+    }
+
 public:
-    const Repository<Author>& authors() const { return authors_; }
-    const Repository<Publication>& publications() const { return publications_; }
-    const Repository<Contract>& contracts() const { return contracts_; }
-    const Repository<Genre>& genres() const { return genres_; }
-    const Repository<Employee>& employees() const { return employees_; }
-    const Repository<PrintShop>& printShops() const { return printShops_; }
-    const Repository<PrintRequest>& printRequests() const { return printRequests_; }
-    const Repository<CatalogItem>& catalogItems() const { return catalogItems_; }
-    const Repository<CatalogOrder>& catalogOrders() const { return catalogOrders_; }
+    const Repository<Author>& authors() const { return data_.authors; }
+    const Repository<Publication>& publications() const { return data_.publications; }
+    const Repository<Contract>& contracts() const { return data_.contracts; }
+    const Repository<Genre>& genres() const { return data_.genres; }
+    const Repository<Employee>& employees() const { return data_.employees; }
+    const Repository<PrintShop>& printShops() const { return data_.printShops; }
+    const Repository<PrintRequest>& printRequests() const { return data_.printRequests; }
+    const Repository<CatalogItem>& catalogItems() const { return data_.catalogItems; }
+    const Repository<CatalogOrder>& catalogOrders() const { return data_.catalogOrders; }
 };
 
 class PublishingHousePeople : public PublishingHouseState {
@@ -183,6 +190,13 @@ public:
 };
 
 class PublishingHouseCatalog : public PublishingHousePrint {
+protected:
+    void appendContractNotifications(const std::string& today, int days,
+                                     std::string& expiring, std::string& stale,
+                                     std::string& unsignedContracts) const;
+    void appendOverduePrintNotifications(std::string_view today, std::string& overdue) const;
+    void appendLowStockNotifications(std::string& lowStock) const;
+
 public:
     StockInfo stockInfo(int publicationId) const;
     bool inCatalog(int publicationId) const;
@@ -195,17 +209,7 @@ public:
     void changeOrderStatus(int orderId, OrderStatus next) const;
     void removeOrder(int orderId);
     std::vector<CatalogOrderPtr> ordersOf(int publicationId) const;
-};
 
-class PublishingHouseReports : public PublishingHouseCatalog {
-protected:
-    void appendContractNotifications(const std::string& today, int days,
-                                     std::string& expiring, std::string& stale,
-                                     std::string& unsignedContracts) const;
-    void appendOverduePrintNotifications(const std::string& today, std::string& overdue) const;
-    void appendLowStockNotifications(std::string& lowStock) const;
-
-public:
     std::string buildContractReport(int contractId, const std::string& today,
                                     const std::string& preparedBy) const;
     std::string buildContractHtml(int contractId, const std::string& today,
@@ -216,13 +220,9 @@ public:
     std::string buildNotifications(const std::string& today, int days = 60) const;
 };
 
-class PublishingHousePersistence : public PublishingHouseReports {
+class PublishingHouse : public PublishingHouseCatalog {
 public:
     void loadSampleData();
-};
-
-class PublishingHouse : public PublishingHousePersistence {
-public:
     void saveAll(const FileStorage& storage) const;
     void loadAll(const FileStorage& storage);
 };

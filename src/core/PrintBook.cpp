@@ -3,6 +3,7 @@
 #include <istream>
 #include <ostream>
 #include "Exceptions.h"
+#include "EnumUtils.h"
 
 PrintBook::PrintBook(PrintBookData data)
     : Publication(data.id, std::move(data.title), std::move(data.genre), data.year, data.authorId),
@@ -25,7 +26,7 @@ int PrintBook::productionDays() const {
 }
 
 void PrintBook::write(std::ostream& os) const {
-    os << pageCount_ << ' ' << static_cast<int>(coverType_) << ' ' << printRun_;
+    os << pageCount_ << ' ' << util::toUnderlying(coverType_) << ' ' << printRun_;
 }
 
 void PrintBook::read(std::istream& is) {

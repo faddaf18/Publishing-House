@@ -14,7 +14,7 @@
                                            
 
 void PublishingHousePeople::updateAuthor(int id, const Author& data) const {
-    auto author = authors_.findById(id);
+    auto author = repositories().authors.findById(id);
     Author updated = *author;                                                               
     updated.setName(data.getLastName(), data.getFirstName(), data.getMiddleName());
     updated.setContacts(data.getEmail(), data.getPhone());
@@ -22,20 +22,20 @@ void PublishingHousePeople::updateAuthor(int id, const Author& data) const {
 }
 
 std::pair<int, int> PublishingHousePeople::authorDependencies(int authorId) const {
-    authors_.findById(authorId);
+    repositories().authors.findById(authorId);
     int pubs = 0;
     int contracts = 0;
-    for (const auto& p : publications_) if (p->getAuthorId() == authorId) ++pubs;
-    for (const auto& c : contracts_) if (c->getAuthor()->getId() == authorId) ++contracts;
+    for (const auto& p : repositories().publications) if (p->getAuthorId() == authorId) ++pubs;
+    for (const auto& c : repositories().contracts) if (c->getAuthor()->getId() == authorId) ++contracts;
     return {pubs, contracts};
 }
 
 void PublishingHousePeople::removeAuthor(int id) {
-    authors_.findById(id);
+    repositories().authors.findById(id);
     std::vector<int> pubIds;
-    for (const auto& p : publications_) if (p->getAuthorId() == id) pubIds.push_back(p->getId());
+    for (const auto& p : repositories().publications) if (p->getAuthorId() == id) pubIds.push_back(p->getId());
     for (int pid : pubIds) removePublicationRecords(pid);                                                   
-    authors_.removeById(id);
+    repositories().authors.removeById(id);
 }
 
                                                       
@@ -55,7 +55,7 @@ void validateEmployeeNameFields(std::string_view lastName, std::string_view firs
 }
 
 void validateEmployeePosition(std::string_view position) {
-    if (std::find(PublishingHousePeople::positions().begin(), PublishingHousePeople::positions().end(), std::string(position)) == PublishingHousePeople::positions().end()) {
+    if (!util::containsValue(PublishingHousePeople::positions(), position)) {
         throw InvalidInputException("должность (значение не поддерживается)");
     }
 }
@@ -70,13 +70,11 @@ void validateEmployeeLogin(std::string_view login, bool loginAlreadyUsed) {
 }
 
 void validateEmployeePassword(std::string_view login, std::string_view password) {
-    const bool hasLetter = std::any_of(password.begin(), password.end(), [](char value) {
+    const bool hasLetter = std::ranges::any_of(password, [](char value) {
         return (value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z');
     });
-    const bool hasDigit = std::any_of(password.begin(), password.end(), [](char value) {
-        return value >= '0' && value <= '9';
-    });
-    if (password.size() < 6 || password.size() > 50 || !hasLetter || !hasDigit) {
+    if (const bool hasDigit = std::ranges::any_of(password, [](char value) { return value >= '0' && value <= '9'; });
+        password.size() < 6 || password.size() > 50 || !hasLetter || !hasDigit) {
         throw InvalidInputException("пароль (не короче 6 символов, должны быть буквы и цифры)");
     }
     if (util::toLowerUtf8(password) == util::toLowerUtf8(login)) {
@@ -87,48 +85,48 @@ void validateEmployeePassword(std::string_view login, std::string_view password)
 
 bool PublishingHousePeople::genreExists(std::string_view name) const {
     const std::string low = util::toLowerUtf8(name);
-    for (const auto& g : genres_)
-        if (util::toLowerUtf8(g->getName()) == low) return true;
-    return false;
+    return std::ranges::any_of(repositories().genres, [&low](const GenrePtr& g) {
+        return util::toLowerUtf8(g->getName()) == low;
+    });
 }
 
 int PublishingHousePeople::genreUsage(std::string_view genre) const {
     int n = 0;
-    for (const auto& p : publications_) if (p->getGenre() == genre) ++n;
+    for (const auto& p : repositories().publications) if (p->getGenre() == genre) ++n;
     return n;
 }
 
 void PublishingHousePeople::addGenre(const std::string& name) {
     if (!util::isValidName(name)) throw InvalidInputException("название жанра (только буквы, пробел, дефис)");
     if (genreExists(name)) throw PublishingException(std::format("Жанр «{}» уже есть в справочнике", name));
-    genres_.add(std::make_shared<Genre>(genres_.nextId(), name));
+    repositories().genres.add(std::make_shared<Genre>(repositories().genres.nextId(), name));
 }
 
 void PublishingHousePeople::renameGenre(int id, const std::string& newName) const {
-    auto genre = genres_.findById(id);
+    auto genre = repositories().genres.findById(id);
     if (!util::isValidName(newName)) throw InvalidInputException("название жанра (только буквы, пробел, дефис)");
     const std::string oldName = genre->getName();
     if (util::toLowerUtf8(oldName) != util::toLowerUtf8(newName) && genreExists(newName))
         throw PublishingException(std::format("Жанр «{}» уже есть в справочнике", newName));
     genre->setName(newName);
-    for (const auto& p : publications_)                                                 
+    for (const auto& p : repositories().publications)                                                 
         if (p->getGenre() == oldName) p->setGenre(newName);
 }
 
 void PublishingHousePeople::removeGenre(int id) {
-    auto genre = genres_.findById(id);
+    auto genre = repositories().genres.findById(id);
     if (const int used = genreUsage(genre->getName()); used > 0) {
         throw PublishingException(std::format("Жанр «{}» используется в изданиях ({}), удалить его нельзя",
                                                 genre->getName(), used));
     }
-    genres_.removeById(id);
+    repositories().genres.removeById(id);
 }
 
                                                
 
 EmployeePtr PublishingHousePeople::authenticate(const std::string& login, const std::string& password) const {
     const std::string low = util::toLowerUtf8(login);
-    for (const auto& e : employees_)
+    for (const auto& e : repositories().employees)
         if (util::toLowerUtf8(e->getLogin()) == low && e->checkPassword(password)) {
             return e;
         }
@@ -136,19 +134,19 @@ EmployeePtr PublishingHousePeople::authenticate(const std::string& login, const 
 }
 
 std::vector<ContractPtr> PublishingHousePeople::contractsOfEmployee(int employeeId) const {
-    return contracts_.findIf([employeeId](const Contract& c) { return c.getEmployeeId() == employeeId; });
+    return repositories().contracts.findIf([employeeId](const Contract& c) { return c.getEmployeeId() == employeeId; });
 }
 
 int PublishingHousePeople::employeeIdByLogin(const std::string& login) const {
     const std::string low = util::toLowerUtf8(login);
-    for (const auto& e : employees_)
+    for (const auto& e : repositories().employees)
         if (util::toLowerUtf8(e->getLogin()) == low) return e->getId();
     return 0;
 }
 
 std::string PublishingHousePeople::employeeName(int employeeId) const {
-    if (employeeId != 0 && employees_.containsId(employeeId)) {
-        return employees_.findById(employeeId)->getFullName();
+    if (employeeId != 0 && repositories().employees.containsId(employeeId)) {
+        return repositories().employees.findById(employeeId)->getFullName();
     }
     return "не указан";
 }
@@ -171,17 +169,16 @@ EmployeePtr PublishingHousePeople::registerEmployee(const std::string& lastName,
 
     std::string full = std::format("{} {}", lastName, firstName);
     if (!middleName.empty()) full = std::format("{} {}", full, middleName);
-    auto employee = std::make_shared<Employee>(employees_.nextId(), login, full, assignedPosition,
+    auto employee = std::make_shared<Employee>(repositories().employees.nextId(), login, full, assignedPosition,
                                                util::hashPassword(login, password));
-    employees_.add(employee);
+    repositories().employees.add(employee);
     return employee;
 }
 
 
 void PublishingHousePeople::assignEmployeePosition(int employeeId, const std::string& position) const {
-    auto employee = employees_.findById(employeeId);
-    if (const auto& list = positions();
-        std::find(list.begin(), list.end(), position) == list.end() || position == "Ожидает назначения") {
+    auto employee = repositories().employees.findById(employeeId);
+    if (!util::containsValue(positions(), position) || position == "Ожидает назначения") {
         throw InvalidInputException("должность (выберите действующую роль)");
     }
     employee->setPosition(position);
@@ -195,11 +192,11 @@ void PublishingHousePeople::ensureReferenceData() {
         {"sidorova", "Сидорова Анна Павловна", "Редактор", "3333"}}};
     for (const Def& d : defaults)                                                 
         if (employeeIdByLogin(d.login) == 0)
-            employees_.add(std::make_shared<Employee>(employees_.nextId(), d.login, d.name,
+            repositories().employees.add(std::make_shared<Employee>(repositories().employees.nextId(), d.login, d.name,
                 d.position,
                 util::hashPassword(d.login, d.password)));
                                                      
-    for (const auto& employee : employees_) {
+    for (const auto& employee : repositories().employees) {
         if (employee->getLogin() == "ivanova" && employee->getPosition() == "Старший редактор")
             employee->setPosition("Гость");
         else if (employee->getPosition() == "Старший редактор" || employee->getPosition() == "Корректор")
@@ -208,19 +205,19 @@ void PublishingHousePeople::ensureReferenceData() {
             employee->setPosition("Дизайнер");
     }
     if (employeeIdByLogin("admin") == 0)
-        employees_.add(std::make_shared<Employee>(employees_.nextId(), "admin", "Главный администратор",
+        repositories().employees.add(std::make_shared<Employee>(repositories().employees.nextId(), "admin", "Главный администратор",
                                                   "Главный администратор", util::hashPassword("admin", "admin123")));
-    if (genres_.size() == 0)
-        for (const char* g : kDefaultGenres) genres_.add(std::make_shared<Genre>(genres_.nextId(), g));
-    for (const auto& p : publications_)                                                       
+    if (repositories().genres.size() == 0)
+        for (const char* g : kDefaultGenres) repositories().genres.add(std::make_shared<Genre>(repositories().genres.nextId(), g));
+    for (const auto& p : repositories().publications)                                                       
         if (!genreExists(p->getGenre()))
-            genres_.add(std::make_shared<Genre>(genres_.nextId(), p->getGenre()));
-    if (printShops_.size() == 0) {
-        printShops_.add(std::make_shared<PrintShop>(1, "Типография «Печатный двор»", "Минск",
+            repositories().genres.add(std::make_shared<Genre>(repositories().genres.nextId(), p->getGenre()));
+    if (repositories().printShops.size() == 0) {
+        repositories().printShops.add(std::make_shared<PrintShop>(1, "Типография «Печатный двор»", "Минск",
                                                     "ул. Могилёвская, 10", 0.060, 150.0));
-        printShops_.add(std::make_shared<PrintShop>(2, "Полиграфцентр «Оникс»", "Гомель",
+        repositories().printShops.add(std::make_shared<PrintShop>(2, "Полиграфцентр «Оникс»", "Гомель",
                                                     "пр. Речицкий, 24", 0.045, 120.0));
-        printShops_.add(std::make_shared<PrintShop>(3, "Цифровая печать «Принт-Экспресс»", "Минск",
+        repositories().printShops.add(std::make_shared<PrintShop>(3, "Цифровая печать «Принт-Экспресс»", "Минск",
                                                     "ул. Притыцкого, 62", 0.080, 40.0));
     }
 }
@@ -239,7 +236,7 @@ bool isPng(const std::string& s) {
 
 void PublishingHouseEditorial::setContractSignatures(int contractId, std::string authorPng,
                                             std::string employeePng) const {
-    auto contract = contracts_.findById(contractId);
+    auto contract = repositories().contracts.findById(contractId);
     if ((!authorPng.empty() && !isPng(authorPng)) || (!employeePng.empty() && !isPng(employeePng)))
         throw InvalidInputException("подпись (ожидается изображение PNG)");
     contract->setSignatures(std::move(authorPng), std::move(employeePng));
@@ -286,27 +283,27 @@ void appendContractConclusion(std::ostream& output, bool authorSigned,
 }
 }
 
-std::string PublishingHouseReports::buildContractReport(int contractId, const std::string& today,
+std::string PublishingHouseCatalog::buildContractReport(int contractId, const std::string& today,
                                                  const std::string& preparedBy) const {
-    auto c = contracts_.findById(contractId);
+    auto c = repositories().contracts.findById(contractId);
     const Author& a = *c->getAuthor();
     const Publication& p = *c->getPublication();
     const std::string bar(64, '=');
     const std::string thin(64, '-');
 
     std::string who = "не указан";
-    if (c->getEmployeeId() != 0 && employees_.containsId(c->getEmployeeId())) {
-        const auto employee = employees_.findById(c->getEmployeeId());
+    if (c->getEmployeeId() != 0 && repositories().employees.containsId(c->getEmployeeId())) {
+        const auto employee = repositories().employees.findById(c->getEmployeeId());
         who = std::format("{} ({})", employee->getFullName(), employee->getPosition());
     }
-    const auto authorPubs = std::count_if(publications_.begin(), publications_.end(),
-                                          [&a](const PublicationPtr& publication) {
-                                              return publication->getAuthorId() == a.getId();
-                                          });
-    const auto authorContracts = std::count_if(contracts_.begin(), contracts_.end(),
-                                               [&a](const ContractPtr& contract) {
-                                                   return contract->getAuthor()->getId() == a.getId();
-                                               });
+    const auto authorPubs = std::ranges::count_if(repositories().publications,
+                                                  [&a](const PublicationPtr& publication) {
+                                                      return publication->getAuthorId() == a.getId();
+                                                  });
+    const auto authorContracts = std::ranges::count_if(repositories().contracts,
+                                                       [&a](const ContractPtr& contract) {
+                                                           return contract->getAuthor()->getId() == a.getId();
+                                                       });
 
     const long left = util::daysBetween(today, c->getExpiryDate());
     const long total = util::daysBetween(c->getSignDate(), c->getExpiryDate());

@@ -76,7 +76,10 @@ public:
     friend bool operator==(const Contract& left, const Contract& right) { return left.id_ == right.id_; }
     friend std::strong_ordering operator<=>(const Contract& left, const Contract& right) { return left.id_ <=> right.id_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const Contract& c);
+    friend std::ostream& operator<<(std::ostream& os, const Contract& c) { return Contract::writeRecord(os, c); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const Contract& c);
 };
 
 using ContractPtr = std::shared_ptr<Contract>;

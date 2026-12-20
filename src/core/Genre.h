@@ -18,8 +18,12 @@ public:
 
     friend bool operator==(const Genre& left, const Genre& right) { return left.id_ == right.id_; }
 
-    friend std::ostream& operator<<(std::ostream& os, const Genre& g);
-    friend std::istream& operator>>(std::istream& is, Genre& g);
+    friend std::ostream& operator<<(std::ostream& os, const Genre& g) { return Genre::writeRecord(os, g); }
+    friend std::istream& operator>>(std::istream& is, Genre& g) { return Genre::readRecord(is, g); }
+
+private:
+    static std::ostream& writeRecord(std::ostream& os, const Genre& g);
+    static std::istream& readRecord(std::istream& is, Genre& g);
 };
 
 using GenrePtr = std::shared_ptr<Genre>;

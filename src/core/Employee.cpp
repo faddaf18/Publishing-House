@@ -15,18 +15,17 @@ bool Employee::checkPassword(std::string_view password) const {
 }
 
                                              
-std::ostream& operator<<(std::ostream& os, const Employee& e) {
+std::ostream& Employee::writeRecord(std::ostream& os, const Employee& e) {
     return os << e.id_ << ' ' << std::quoted(e.login_) << ' ' << std::quoted(e.fullName_) << ' '
               << std::quoted(e.position_) << ' ' << std::quoted(e.passwordHash_);
 }
 
-std::istream& operator>>(std::istream& is, Employee& e) {
+std::istream& Employee::readRecord(std::istream& is, Employee& e) {
     int id;
     std::string login;
     std::string fullName;
     std::string position;
-    std::string hash;
-    if (is >> id >> std::quoted(login) >> std::quoted(fullName) >> std::quoted(position) >>
+    if (std::string hash; is >> id >> std::quoted(login) >> std::quoted(fullName) >> std::quoted(position) >>
         std::quoted(hash))
         e = Employee(id, login, fullName, position, hash);
     return is;

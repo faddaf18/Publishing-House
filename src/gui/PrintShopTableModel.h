@@ -3,6 +3,7 @@
 #include <QAbstractTableModel>
 #include "core/PrintRequest.h"
 #include "core/PrintShop.h"
+#include "core/EnumUtils.h"
 #include "core/Repository.h"
 
 class PrintShopTableModel : public QAbstractTableModel {
@@ -10,18 +11,18 @@ class PrintShopTableModel : public QAbstractTableModel {
     const Repository<PrintShop>& repo_;
     const Repository<PrintRequest>& requests_;                                    
 public:
-    enum class Column { ColDelete = 0, ColId, ColName, ColCity, ColAddress, ColPrice, ColSetup, ColUsage, ColEdit,
-                  ColumnCountValue };
-    static constexpr int ColDelete = static_cast<int>(Column::ColDelete);
-    static constexpr int ColId = static_cast<int>(Column::ColId);
-    static constexpr int ColName = static_cast<int>(Column::ColName);
-    static constexpr int ColCity = static_cast<int>(Column::ColCity);
-    static constexpr int ColAddress = static_cast<int>(Column::ColAddress);
-    static constexpr int ColPrice = static_cast<int>(Column::ColPrice);
-    static constexpr int ColSetup = static_cast<int>(Column::ColSetup);
-    static constexpr int ColUsage = static_cast<int>(Column::ColUsage);
-    static constexpr int ColEdit = static_cast<int>(Column::ColEdit);
-    static constexpr int ColumnCount = static_cast<int>(Column::ColumnCountValue);
+    enum class Column { Delete = 0, Id, Name, City, Address, Price, Setup, Usage, Edit,
+                  Count };
+    static constexpr int ColDelete = util::toUnderlying(Column::Delete);
+    static constexpr int ColId = util::toUnderlying(Column::Id);
+    static constexpr int ColName = util::toUnderlying(Column::Name);
+    static constexpr int ColCity = util::toUnderlying(Column::City);
+    static constexpr int ColAddress = util::toUnderlying(Column::Address);
+    static constexpr int ColPrice = util::toUnderlying(Column::Price);
+    static constexpr int ColSetup = util::toUnderlying(Column::Setup);
+    static constexpr int ColUsage = util::toUnderlying(Column::Usage);
+    static constexpr int ColEdit = util::toUnderlying(Column::Edit);
+    static constexpr int ColumnCount = util::toUnderlying(Column::Count);
 
     PrintShopTableModel(const Repository<PrintShop>& repo, const Repository<PrintRequest>& requests,
                         QObject* parent = nullptr);

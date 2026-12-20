@@ -19,6 +19,7 @@
 #include "core/PrintBook.h"
 #include "core/Utils.h"
 #include "InputRules.h"
+#include "core/EnumUtils.h"
 
 PublicationDialog::PublicationDialog(const Repository<Author>& authors,
                                      const Repository<Genre>& genres, QWidget* parent,
@@ -108,7 +109,7 @@ PublicationDialog::PublicationDialog(const Repository<Author>& authors,
         } else if (auto ebook = dynamic_cast<const EBook*>(existing)) {
             typeBox_->setCurrentIndex(1);
             fileSizeSpin_->setValue(ebook->getFileSizeMb());
-            formatBox_->setCurrentIndex(static_cast<int>(ebook->getFormat()));
+            formatBox_->setCurrentIndex(util::toUnderlying(ebook->getFormat()));
         }
         updateTypeFields();
         auto* note = makeQtOwned<QLabel>(this, "Можно изменить все данные, включая тип издания и автора. Договоры по изданию "

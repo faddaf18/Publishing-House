@@ -1,4 +1,5 @@
 #pragma once
+#include "core/EnumUtils.h"
 #include <utility>
 #include <QAbstractTableModel>
 #include <vector>
@@ -12,18 +13,18 @@ class CatalogOrderTableModel : public QAbstractTableModel {
     int publicationId_ = 0;
     std::vector<CatalogOrderPtr> visible_;
 public:
-    enum class Column { ColDelete = 0, ColId, ColCustomer, ColQuantity, ColPrice, ColTotal, ColDate, ColStatus,
-                  ColEmployee, ColumnCountValue };
-    static constexpr int ColDelete = static_cast<int>(Column::ColDelete);
-    static constexpr int ColId = static_cast<int>(Column::ColId);
-    static constexpr int ColCustomer = static_cast<int>(Column::ColCustomer);
-    static constexpr int ColQuantity = static_cast<int>(Column::ColQuantity);
-    static constexpr int ColPrice = static_cast<int>(Column::ColPrice);
-    static constexpr int ColTotal = static_cast<int>(Column::ColTotal);
-    static constexpr int ColDate = static_cast<int>(Column::ColDate);
-    static constexpr int ColStatus = static_cast<int>(Column::ColStatus);
-    static constexpr int ColEmployee = static_cast<int>(Column::ColEmployee);
-    static constexpr int ColumnCount = static_cast<int>(Column::ColumnCountValue);
+    enum class Column { Delete = 0, Id, Customer, Quantity, Price, Total, Date, Status,
+                  Employee, Count };
+    static constexpr int ColDelete = util::toUnderlying(Column::Delete);
+    static constexpr int ColId = util::toUnderlying(Column::Id);
+    static constexpr int ColCustomer = util::toUnderlying(Column::Customer);
+    static constexpr int ColQuantity = util::toUnderlying(Column::Quantity);
+    static constexpr int ColPrice = util::toUnderlying(Column::Price);
+    static constexpr int ColTotal = util::toUnderlying(Column::Total);
+    static constexpr int ColDate = util::toUnderlying(Column::Date);
+    static constexpr int ColStatus = util::toUnderlying(Column::Status);
+    static constexpr int ColEmployee = util::toUnderlying(Column::Employee);
+    static constexpr int ColumnCount = util::toUnderlying(Column::Count);
 
     explicit CatalogOrderTableModel(const PublishingHouse& house, QObject* parent = nullptr);
 

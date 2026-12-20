@@ -3,6 +3,7 @@
 #include <istream>
 #include <ostream>
 #include <utility>
+#include "EnumUtils.h"
 
 PrintRequest::PrintRequest(PrintRequestInit data)
     : PrintRequestState(std::move(data)) {}
@@ -10,41 +11,41 @@ PrintRequest::PrintRequest(PrintRequestInit data)
 int PrintRequest::progressPercent() const {
     const long long total = totalPages();
     if (total <= 0) return 0;
-    long long p = printedPages_;
+    long long p = getPrintedPages();
     if (p < 0) p = 0;
     if (p > total) p = total;
     return static_cast<int>(p * 100 / total);
 }
 
 double PrintRequest::estimate(const PrintShop& shop) const {
-    return calcPrintEstimate(shop, copies_, pagesPerCopy_, binding_, priority_, extraCosts_);
+    return calcPrintEstimate(shop, getCopies(), getPagesPerCopy(), getBinding(), getPriority(), getExtraCosts());
 }
 
                                                                                                 
 double PrintRequest::spent(const PrintShop& shop) const {
     using enum PrintStatus;
-    const bool bindingStarted = status_ == Binding || status_ == Ready ||
-                                status_ == Delivered;
-    const bool started = printedPages_ > 0 || bindingStarted || status_ == Printing;
+    const PrintStatus current = getStatus();
+    const bool bindingStarted = current == Binding || current == Ready || current == Delivered;
+    const bool started = getPrintedPages() > 0 || bindingStarted || current == Printing;
     double sum = 0;
     if (started) sum += shop.getSetupFee();
-    sum += static_cast<double>(printedPages_) * shop.getPricePerPage();
-    if (bindingStarted) sum += static_cast<double>(copies_) * bindingPricePerCopy(binding_);
-    if (priority_ == PrintPriority::Urgent) sum *= 1.2;
-    return sum + extraCosts_;
+    sum += static_cast<double>(getPrintedPages()) * shop.getPricePerPage();
+    if (bindingStarted) sum += static_cast<double>(getCopies()) * bindingPricePerCopy(getBinding());
+    if (getPriority() == PrintPriority::Urgent) sum *= 1.2;
+    return sum + getExtraCosts();
 }
 
                                                                                                        
                                                  
-std::ostream& operator<<(std::ostream& os, const PrintRequest& r) {
-    return os << r.id_ << ' ' << r.publicationId_ << ' ' << r.shopId_ << ' ' << r.employeeId_ << ' '
-              << r.copies_ << ' ' << r.pagesPerCopy_ << ' ' << static_cast<int>(r.binding_) << ' '
-              << static_cast<int>(r.priority_) << ' ' << static_cast<int>(r.status_) << ' '
-              << r.printedPages_ << ' ' << r.extraCosts_ << ' ' << std::quoted(r.createdDate_) << ' '
-              << std::quoted(r.plannedDate_) << ' ' << std::quoted(r.note_);
+std::ostream& PrintRequest::writeRecord(std::ostream& os, const PrintRequest& r) {
+    return os << r.getId() << ' ' << r.getPublicationId() << ' ' << r.getShopId() << ' ' << r.getEmployeeId() << ' '
+              << r.getCopies() << ' ' << r.getPagesPerCopy() << ' ' << util::toUnderlying(r.getBinding()) << ' '
+              << util::toUnderlying(r.getPriority()) << ' ' << util::toUnderlying(r.getStatus()) << ' '
+              << r.getPrintedPages() << ' ' << r.getExtraCosts() << ' ' << std::quoted(r.getCreatedDate()) << ' '
+              << std::quoted(r.getPlannedDate()) << ' ' << std::quoted(r.getNote());
 }
 
-std::istream& operator>>(std::istream& is, PrintRequest& r) {
+std::istream& PrintRequest::readRecord(std::istream& is, PrintRequest& r) {
     int id;
     int pub;
     int shop;
@@ -70,7 +71,7 @@ std::istream& operator>>(std::istream& is, PrintRequest& r) {
     r = PrintRequest(PrintRequestInit{id, pub, shop, emp, copies, pages,
                                       static_cast<BindingType>(binding),
                                       static_cast<PrintPriority>(priority), created, planned, note, extra});
-    r.status_ = static_cast<PrintStatus>(status);
-    r.printedPages_ = printed;
+    r.setStatus(static_cast<PrintStatus>(status));
+    r.setPrintedPages(printed);
     return is;
 }

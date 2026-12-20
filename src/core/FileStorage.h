@@ -41,7 +41,7 @@ class FileStorage {
     void savePrintHistory(const PublishingHouse& house) const;
     void saveSignatures(const PublishingHouse& house) const;
     void saveCovers(const PublishingHouse& house) const;
-    void loadPrintHistory(Repository<PrintRequest>& requests) const;
+    void loadPrintHistory(const Repository<PrintRequest>& requests) const;
     void loadContracts(const Repository<Author>& authors, const Repository<Publication>& publications,
                        const Repository<Employee>& employees, Repository<Contract>& contracts) const;
     void loadCatalogData(const Repository<Publication>& publications, const Repository<Employee>& employees,
