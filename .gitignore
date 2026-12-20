@@ -7,7 +7,9 @@ build-*/
 /resources
 /sample_texts
 /tests
+/CMakeLists.txt
+*.md
 *.pro
 *.slnx
-*.md
-*.txt
+/README.md
+/SONAR_FIXES_LOG.txt
