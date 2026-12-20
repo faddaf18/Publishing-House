@@ -1,4 +1,4 @@
-#include "ProgressDelegate.h"
+#include "gui/ProgressDelegate.h"
 #include <QApplication>
 #include <QColor>
 #include <QPainter>

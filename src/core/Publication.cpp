@@ -1,9 +1,9 @@
-#include "Publication.h"
+#include "core/Publication.h"
 #include <utility>
 #include <iomanip>
 #include <istream>
 #include <ostream>
-#include "Exceptions.h"
+#include "core/Exceptions.h"
 
 Publication::Publication(int id, std::string title, std::string genre, int year, int authorId)
     : id_(id), title_(std::move(title)), genre_(std::move(genre)), year_(year), authorId_(authorId) {}

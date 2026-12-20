@@ -1,5 +1,5 @@
-#include "LoginDialog.h"
-#include "QtOwnership.h"
+#include "gui/LoginDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -9,8 +9,8 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
-#include "InputRules.h"
-#include "RegisterDialog.h"
+#include "gui/InputRules.h"
+#include "gui/RegisterDialog.h"
 #include "core/Exceptions.h"
 
 LoginDialog::LoginDialog(PublishingHouse& house, std::function<void()> persist, const QString& lastLogin,

@@ -1,5 +1,5 @@
-#include "PrintProgressDialog.h"
-#include "QtOwnership.h"
+#include "gui/PrintProgressDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>

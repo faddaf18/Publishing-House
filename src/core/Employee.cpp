@@ -1,9 +1,9 @@
-#include "Employee.h"
+#include "core/Employee.h"
 #include <iomanip>
 #include <istream>
 #include <ostream>
 #include <utility>
-#include "Utils.h"
+#include "core/Utils.h"
 
 Employee::Employee(int id, std::string login, std::string fullName, std::string position,
                    std::string passwordHash)

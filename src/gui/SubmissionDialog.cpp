@@ -1,6 +1,6 @@
-#include "SubmissionDialog.h"
+#include "gui/SubmissionDialog.h"
 
-#include "QtOwnership.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QDialogButtonBox>
 #include <QFileDialog>
@@ -12,7 +12,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-#include "InputRules.h"
+#include "gui/InputRules.h"
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 

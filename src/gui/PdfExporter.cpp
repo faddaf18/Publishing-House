@@ -1,4 +1,4 @@
-#include "PdfExporter.h"
+#include "gui/PdfExporter.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>

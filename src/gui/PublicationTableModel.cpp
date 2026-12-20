@@ -1,4 +1,4 @@
-#include "PublicationTableModel.h"
+#include "gui/PublicationTableModel.h"
 #include "core/Exceptions.h"
 #include "core/PrintBook.h"
 

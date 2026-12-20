@@ -1,14 +1,14 @@
-#include "PublishingHouse.h"
+#include "core/PublishingHouse.h"
 #include <utility>
 #include <algorithm>
 #include <sstream>
 #include <format>
-#include "EBook.h"
-#include "Exceptions.h"
-#include "FileStorage.h"
-#include "PrintBook.h"
-#include "Utils.h"
-#include "EnumUtils.h"
+#include "core/EBook.h"
+#include "core/Exceptions.h"
+#include "core/FileStorage.h"
+#include "core/PrintBook.h"
+#include "core/Utils.h"
+#include "core/EnumUtils.h"
 
 void PublishingHousePeople::addAuthor(const Author& author) {
     auto created = std::make_shared<Author>(repositories().authors.nextId(), "", "", "", "", "");

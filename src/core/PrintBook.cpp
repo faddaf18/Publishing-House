@@ -1,9 +1,9 @@
-#include "PrintBook.h"
+#include "core/PrintBook.h"
 #include <utility>
 #include <istream>
 #include <ostream>
-#include "Exceptions.h"
-#include "EnumUtils.h"
+#include "core/Exceptions.h"
+#include "core/EnumUtils.h"
 
 PrintBook::PrintBook(PrintBookData data)
     : Publication(data.id, std::move(data.title), std::move(data.genre), data.year, data.authorId),

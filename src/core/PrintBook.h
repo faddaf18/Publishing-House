@@ -1,5 +1,5 @@
 #pragma once
-#include "Publication.h"
+#include "core/Publication.h"
 
 enum class CoverType { Soft, Hard };
 

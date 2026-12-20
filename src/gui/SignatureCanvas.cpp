@@ -1,4 +1,4 @@
-#include "SignatureCanvas.h"
+#include "gui/SignatureCanvas.h"
 #include <QBuffer>
 #include <QByteArray>
 #include <QMouseEvent>

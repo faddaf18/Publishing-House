@@ -1,8 +1,8 @@
-#include "EBook.h"
+#include "core/EBook.h"
 #include <utility>
 #include <istream>
 #include <ostream>
-#include "EnumUtils.h"
+#include "core/EnumUtils.h"
 
 EBook::EBook(int id, std::string title, std::string genre, int year, int authorId,
              double fileSizeMb, EBookFormat format)

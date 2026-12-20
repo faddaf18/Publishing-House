@@ -1,7 +1,7 @@
 #include <utility>
-#include "QtOwnership.h"
+#include "gui/QtOwnership.h"
 #include <memory>
-#include "PrintRequestDialog.h"
+#include "gui/PrintRequestDialog.h"
 #include <QComboBox>
 #include <QDate>
 #include <QDateEdit>
@@ -15,7 +15,7 @@
 #include <QVBoxLayout>
 #include <cmath>
 #include <initializer_list>
-#include "InputRules.h"
+#include "gui/InputRules.h"
 #include "core/Exceptions.h"
 #include "core/PrintBook.h"
 #include "core/Utils.h"

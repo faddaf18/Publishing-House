@@ -1,4 +1,4 @@
-#include "CatalogOrderTableModel.h"
+#include "gui/CatalogOrderTableModel.h"
 #include <QColor>
 #include "core/Exceptions.h"
 #include "core/Utils.h"

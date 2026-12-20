@@ -1,7 +1,7 @@
 #include <utility>
 #include <memory>
-#include "MainWindow.h"
-#include "QtOwnership.h"
+#include "gui/MainWindow.h"
+#include "gui/QtOwnership.h"
 #include <QAction>
 #include <QCloseEvent>
 #include <QBuffer>
@@ -54,30 +54,30 @@
 #include <initializer_list>
 #include <string>
 #include <vector>
-#include "AuthorDialog.h"
-#include "SubmissionDialog.h"
-#include "CatalogItemDialog.h"
-#include "CatalogOrderDialog.h"
-#include "CatalogOrderTableModel.h"
-#include "CoverRenderer.h"
-#include "AuthorTableModel.h"
-#include "ButtonDelegate.h"
-#include "ContractDialog.h"
-#include "ContractTableModel.h"
-#include "GenreDialog.h"
-#include "GenreTableModel.h"
-#include "InputRules.h"
-#include "LoginDialog.h"
-#include "PdfExporter.h"
-#include "PrintRequestDialog.h"
-#include "PrintRequestTableModel.h"
-#include "PrintShopDialog.h"
-#include "PrintShopTableModel.h"
-#include "PrintTrackingDialog.h"
-#include "ProgressDelegate.h"
-#include "PublicationDialog.h"
-#include "PublicationTableModel.h"
-#include "SignatureDialog.h"
+#include "gui/AuthorDialog.h"
+#include "gui/SubmissionDialog.h"
+#include "gui/CatalogItemDialog.h"
+#include "gui/CatalogOrderDialog.h"
+#include "gui/CatalogOrderTableModel.h"
+#include "gui/CoverRenderer.h"
+#include "gui/AuthorTableModel.h"
+#include "gui/ButtonDelegate.h"
+#include "gui/ContractDialog.h"
+#include "gui/ContractTableModel.h"
+#include "gui/GenreDialog.h"
+#include "gui/GenreTableModel.h"
+#include "gui/InputRules.h"
+#include "gui/LoginDialog.h"
+#include "gui/PdfExporter.h"
+#include "gui/PrintRequestDialog.h"
+#include "gui/PrintRequestTableModel.h"
+#include "gui/PrintShopDialog.h"
+#include "gui/PrintShopTableModel.h"
+#include "gui/PrintTrackingDialog.h"
+#include "gui/ProgressDelegate.h"
+#include "gui/PublicationDialog.h"
+#include "gui/PublicationTableModel.h"
+#include "gui/SignatureDialog.h"
 #include "core/PrintBook.h"
 #include "core/Utils.h"
 
@@ -261,7 +261,7 @@ public:
 class MainWindowUiBuilder {
 public:
     static QTableView* createView(MainWindow& window, QAbstractItemModel* model, int stretchColumn);
-    static void addRowButton(MainWindow& window, QTableView* view, int column, const QString& text,
+    static void addRowButton(const MainWindow& window, QTableView* view, int column, const QString& text,
                              const std::function<void(int)>& action);
     static void buildUi(MainWindow& window);
     static void buildAuthorTab(MainWindow& window);
@@ -1972,7 +1972,7 @@ QTableView* MainWindowUiBuilder::createView(MainWindow& window, QAbstractItemMod
     return view;
 }
 
-void MainWindowUiBuilder::addRowButton(MainWindow& window, QTableView* view, int column, const QString& text, const std::function<void(int)>& action) {
+void MainWindowUiBuilder::addRowButton(const MainWindow& window, QTableView* view, int column, const QString& text, const std::function<void(int)>& action) {
     auto* delegate = makeQtOwned<ButtonDelegate>(view, text);
     view->setItemDelegateForColumn(column, delegate);
     QObject::connect(delegate, &ButtonDelegate::clicked, &window, [&window, view, action](const QModelIndex& index) {

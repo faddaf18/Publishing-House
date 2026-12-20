@@ -1,5 +1,5 @@
-#include "ContractDialog.h"
-#include "QtOwnership.h"
+#include "gui/ContractDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QComboBox>
 #include <QDateEdit>

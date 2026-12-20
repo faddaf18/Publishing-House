@@ -5,8 +5,8 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "Author.h"
-#include "Publication.h"
+#include "core/Author.h"
+#include "core/Publication.h"
 
 enum class ContractStatus { Draft, Signed, Active, Expired, Terminated };
 

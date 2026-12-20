@@ -1,4 +1,4 @@
-#include "ContractTableModel.h"
+#include "gui/ContractTableModel.h"
 #include <algorithm>
 #include <iterator>
 #include "core/Exceptions.h"

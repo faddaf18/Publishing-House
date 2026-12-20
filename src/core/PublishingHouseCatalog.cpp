@@ -3,9 +3,9 @@
 #include <format>
 #include <array>
 #include <utility>
-#include "Exceptions.h"
-#include "PublishingHouse.h"
-#include "Utils.h"
+#include "core/Exceptions.h"
+#include "core/PublishingHouse.h"
+#include "core/Utils.h"
 
 namespace {
 bool isPngData(const std::string& s) {

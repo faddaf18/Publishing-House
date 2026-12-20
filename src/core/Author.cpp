@@ -1,11 +1,11 @@
-#include "Author.h"
+#include "core/Author.h"
 #include <utility>
 #include <format>
 #include <iomanip>
 #include <istream>
 #include <ostream>
-#include "Exceptions.h"
-#include "Utils.h"
+#include "core/Exceptions.h"
+#include "core/Utils.h"
 
 Author::Author(int id, std::string lastName, std::string firstName, std::string middleName,
                std::string email, const std::string& phone)

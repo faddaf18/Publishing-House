@@ -1,5 +1,5 @@
-#include "PrintTrackingDialog.h"
-#include "QtOwnership.h"
+#include "gui/PrintTrackingDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -12,7 +12,7 @@
 #include <QPushButton>
 #include <QTableWidget>
 #include <QVBoxLayout>
-#include "PrintProgressDialog.h"
+#include "gui/PrintProgressDialog.h"
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 

@@ -1,5 +1,5 @@
-#include "CatalogItemDialog.h"
-#include "QtOwnership.h"
+#include "gui/CatalogItemDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>

@@ -1,4 +1,4 @@
-#include "CatalogItem.h"
+#include "core/CatalogItem.h"
 #include <iomanip>
 #include <istream>
 #include <ostream>

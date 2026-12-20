@@ -1,12 +1,12 @@
-#include "SignatureDialog.h"
-#include "QtOwnership.h"
+#include "gui/SignatureDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
-#include "SignatureCanvas.h"
+#include "gui/SignatureCanvas.h"
 
 SignatureDialog::SignatureDialog(const QString& contractTitle, const QString& authorName,
                                  const QString& employeeName, const std::string& authorPng,

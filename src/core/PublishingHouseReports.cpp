@@ -4,12 +4,12 @@
 #include <map>
 #include <sstream>
 #include <format>
-#include "EBook.h"
-#include "Exceptions.h"
-#include "PrintBook.h"
-#include "PublishingHouse.h"
-#include "Utils.h"
-#include "EnumUtils.h"
+#include "core/EBook.h"
+#include "core/Exceptions.h"
+#include "core/PrintBook.h"
+#include "core/PublishingHouse.h"
+#include "core/Utils.h"
+#include "core/EnumUtils.h"
 
 namespace {
 std::string E(const std::string& s) { return util::htmlEscape(s); }

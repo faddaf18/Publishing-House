@@ -1,9 +1,9 @@
 #include <utility>
-#include "CatalogOrder.h"
+#include "core/CatalogOrder.h"
 #include <iomanip>
 #include <istream>
 #include <ostream>
-#include "EnumUtils.h"
+#include "core/EnumUtils.h"
 
                                                                                  
 std::ostream& CatalogOrder::writeRecord(std::ostream& os, const CatalogOrder& o) {

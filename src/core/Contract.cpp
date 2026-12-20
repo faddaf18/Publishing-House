@@ -1,8 +1,8 @@
-#include "Contract.h"
+#include "core/Contract.h"
 #include <utility>
 #include <iomanip>
 #include <ostream>
-#include "EnumUtils.h"
+#include "core/EnumUtils.h"
 
 Contract::Contract(int id, Author* author, Publication* publication,
                    double royaltyPercent, std::string signDate, std::string expiryDate)

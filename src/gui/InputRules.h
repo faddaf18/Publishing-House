@@ -8,7 +8,7 @@
 #include <QRegularExpressionValidator>
 #include <QString>
 #include "core/Utils.h"
-#include "QtOwnership.h"
+#include "gui/QtOwnership.h"
 
 namespace InputRules {
 

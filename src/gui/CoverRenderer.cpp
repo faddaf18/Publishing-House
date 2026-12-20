@@ -1,4 +1,4 @@
-#include "CoverRenderer.h"
+#include "gui/CoverRenderer.h"
 #include <QColor>
 #include <QFont>
 #include <QImage>

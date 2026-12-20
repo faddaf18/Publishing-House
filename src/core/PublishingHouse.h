@@ -3,16 +3,16 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#include "Author.h"
-#include "CatalogItem.h"
-#include "CatalogOrder.h"
-#include "Contract.h"
-#include "Employee.h"
-#include "Genre.h"
-#include "PrintRequest.h"
-#include "PrintShop.h"
-#include "Publication.h"
-#include "Repository.h"
+#include "core/Author.h"
+#include "core/CatalogItem.h"
+#include "core/CatalogOrder.h"
+#include "core/Contract.h"
+#include "core/Employee.h"
+#include "core/Genre.h"
+#include "core/PrintRequest.h"
+#include "core/PrintShop.h"
+#include "core/Publication.h"
+#include "core/Repository.h"
 
 class FileStorage;
 

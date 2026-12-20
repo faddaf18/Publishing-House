@@ -1,9 +1,9 @@
-#include "PrintRequest.h"
+#include "core/PrintRequest.h"
 #include <iomanip>
 #include <istream>
 #include <ostream>
 #include <utility>
-#include "EnumUtils.h"
+#include "core/EnumUtils.h"
 
 PrintRequest::PrintRequest(PrintRequestInit data)
     : PrintRequestState(std::move(data)) {}

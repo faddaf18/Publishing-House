@@ -1,4 +1,4 @@
-#include "Theme.h"
+#include "gui/Theme.h"
 #include <QApplication>
 #include <QFont>
 #include <QString>

@@ -1,4 +1,4 @@
-#include "PrintShopTableModel.h"
+#include "gui/PrintShopTableModel.h"
 
 PrintShopTableModel::PrintShopTableModel(const Repository<PrintShop>& repo,
                                          const Repository<PrintRequest>& requests, QObject* parent)

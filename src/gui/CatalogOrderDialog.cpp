@@ -1,5 +1,5 @@
-#include "CatalogOrderDialog.h"
-#include "QtOwnership.h"
+#include "gui/CatalogOrderDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -10,7 +10,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
-#include "InputRules.h"
+#include "gui/InputRules.h"
 
 CatalogOrderDialog::CatalogOrderDialog(const QString& title, long long available, double price, QWidget* parent)
     : QDialog(parent), price_(price), customerEdit_(makeQtOwned<QLineEdit>(this)),

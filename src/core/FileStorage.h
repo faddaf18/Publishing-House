@@ -1,8 +1,8 @@
 #pragma once
 #include <iosfwd>
 #include <string>
-#include "Publication.h"
-#include "Repository.h"
+#include "core/Publication.h"
+#include "core/Repository.h"
 
 class PublishingHouse;
 class PrintRequest;

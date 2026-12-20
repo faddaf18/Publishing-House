@@ -1,5 +1,5 @@
 #include <utility>
-#include "FileStorage.h"
+#include "core/FileStorage.h"
 #include <array>
 #include <filesystem>
 #include <format>
@@ -8,19 +8,19 @@
 #include <iterator>
 #include <sstream>
 #include <type_traits>
-#include "Exceptions.h"
-#include "Author.h"
-#include "CatalogItem.h"
-#include "CatalogOrder.h"
-#include "Contract.h"
-#include "EBook.h"
-#include "Employee.h"
-#include "Genre.h"
-#include "PrintBook.h"
-#include "PrintRequest.h"
-#include "PrintShop.h"
-#include "PublishingHouse.h"
-#include "EnumUtils.h"
+#include "core/Exceptions.h"
+#include "core/Author.h"
+#include "core/CatalogItem.h"
+#include "core/CatalogOrder.h"
+#include "core/Contract.h"
+#include "core/EBook.h"
+#include "core/Employee.h"
+#include "core/Genre.h"
+#include "core/PrintBook.h"
+#include "core/PrintRequest.h"
+#include "core/PrintShop.h"
+#include "core/PublishingHouse.h"
+#include "core/EnumUtils.h"
 
 namespace fs = std::filesystem;
 

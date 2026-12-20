@@ -1,5 +1,5 @@
-#include "RegisterDialog.h"
-#include "QtOwnership.h"
+#include "gui/RegisterDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -9,7 +9,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
-#include "InputRules.h"
+#include "gui/InputRules.h"
 #include "core/Exceptions.h"
 
 RegisterDialog::RegisterDialog(PublishingHouse& house, std::function<void()> persist, QWidget* parent)

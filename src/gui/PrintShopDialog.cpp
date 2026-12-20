@@ -1,5 +1,5 @@
-#include "PrintShopDialog.h"
-#include "QtOwnership.h"
+#include "gui/PrintShopDialog.h"
+#include "gui/QtOwnership.h"
 #include <memory>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -7,7 +7,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QVBoxLayout>
-#include "InputRules.h"
+#include "gui/InputRules.h"
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 

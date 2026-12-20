@@ -5,11 +5,11 @@
 #include <sstream>
 #include <utility>
 #include <format>
-#include "EBook.h"
-#include "Exceptions.h"
-#include "PrintBook.h"
-#include "PublishingHouse.h"
-#include "Utils.h"
+#include "core/EBook.h"
+#include "core/Exceptions.h"
+#include "core/PrintBook.h"
+#include "core/PublishingHouse.h"
+#include "core/Utils.h"
 
                                            
 

@@ -1,4 +1,4 @@
-#include "AuthorTableModel.h"
+#include "gui/AuthorTableModel.h"
 #include "core/Utils.h"
 
 AuthorTableModel::AuthorTableModel(const Repository<Author>& repo, QObject* parent)

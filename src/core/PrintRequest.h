@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "PrintShop.h"
+#include "core/PrintShop.h"
 
                 
 enum class BindingType { Perfect, Hardcover, Sewn, Spiral };

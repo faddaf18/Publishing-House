@@ -1,7 +1,7 @@
 #include <utility>
-#include "QtOwnership.h"
+#include "gui/QtOwnership.h"
 #include <memory>
-#include "PublicationDialog.h"
+#include "gui/PublicationDialog.h"
 #include <QComboBox>
 #include <QDate>
 #include <QDialogButtonBox>
@@ -18,7 +18,7 @@
 #include "core/Exceptions.h"
 #include "core/PrintBook.h"
 #include "core/Utils.h"
-#include "InputRules.h"
+#include "gui/InputRules.h"
 #include "core/EnumUtils.h"
 
 PublicationDialog::PublicationDialog(const Repository<Author>& authors,

@@ -1,4 +1,4 @@
-#include "PrintRequestTableModel.h"
+#include "gui/PrintRequestTableModel.h"
 #include <QColor>
 #include "core/Exceptions.h"
 #include "core/Utils.h"

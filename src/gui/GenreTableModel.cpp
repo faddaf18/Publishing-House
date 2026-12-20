@@ -1,4 +1,4 @@
-#include "GenreTableModel.h"
+#include "gui/GenreTableModel.h"
 
 GenreTableModel::GenreTableModel(const Repository<Genre>& repo,
                                  const Repository<Publication>& publications, QObject* parent)
