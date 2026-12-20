@@ -82,5 +82,3 @@ print_shops, print_requests, print_history, catalog, catalog_orders (txt), па�
 повторную конфигурацию проекта. Это важно: старый сгенерированный проект Visual
 Studio может продолжать запускать прежнюю команду копирования, даже если исходник
 `.pro` уже исправлен.
-
-## Ссылка на [SonarCloud проекта](https://sonarcloud.io/summary/overall?id=faddaf18_Publishing-House&branch=master)
