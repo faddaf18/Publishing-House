@@ -7,11 +7,8 @@ build-*/
 /resources
 /sample_texts
 /tests
-/COMPILER_COMPATIBILITY_FIX.md
-/PublishingHouse.pro
-/PublishingHouse.slnx
-/SONAR_FIRST_100_REPAIR_LOG.md
-/SONAR_FIXES_LOG.md
-/SONAR_FIXES_LOG.txt
-/SONAR_REMAINING_REPAIR_LOG.md
-/SONAR_REMEDIATION_LOG.md
+*.md
+*.pro
+*.slnx
+/README.md
+*.txt
