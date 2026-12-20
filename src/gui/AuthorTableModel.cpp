@@ -24,6 +24,7 @@ QVariant AuthorTableModel::data(const QModelIndex& index, int role) const {
         case ColMiddle: return QString::fromStdString(a.getMiddleName());
         case ColEmail: return QString::fromStdString(a.getEmail());
         case ColPhone: return QString::fromStdString(util::formatPhone(a.getPhone()));                 
+            default: break;
     }
     return {};                                   
 }
@@ -37,6 +38,7 @@ QVariant AuthorTableModel::headerData(int section, Qt::Orientation orientation, 
         case ColMiddle: return QString("Отчество");
         case ColEmail: return "Email";
         case ColPhone: return QString("Телефон");
+            default: break;
     }
     return {};
 }

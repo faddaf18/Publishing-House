@@ -31,12 +31,14 @@ QVariant CatalogOrderTableModel::data(const QModelIndex& index, int role) const 
     const CatalogOrder& o = *visible_[index.row()];
     if (role == Qt::UserRole) return o.getId();
     if (role == Qt::ForegroundRole && index.column() == ColStatus) {
+        using enum OrderStatus;
         switch (o.getStatus()) {
-            case OrderStatus::New:       return QColor(0x6B, 0x5B, 0x4B);
-            case OrderStatus::Paid:      return QColor(0x1F, 0x4E, 0x79);
-            case OrderStatus::Shipped:   return QColor(0x2E, 0x6B, 0x34);
-            case OrderStatus::Cancelled: return QColor(0x8A, 0x8A, 0x8A);
-        }
+            case New:       return QColor(0x6B, 0x5B, 0x4B);
+            case Paid:      return QColor(0x1F, 0x4E, 0x79);
+            case Shipped:   return QColor(0x2E, 0x6B, 0x34);
+            case Cancelled: return QColor(0x8A, 0x8A, 0x8A);
+                default: break;
+    }
     }
     if (role != Qt::DisplayRole) return {};
     switch (index.column()) {
@@ -51,6 +53,7 @@ QVariant CatalogOrderTableModel::data(const QModelIndex& index, int role) const 
             if (o.getEmployeeId() == 0) return QString("—");
             try { return QString::fromStdString(house_.employees().findById(o.getEmployeeId())->getFullName()); }
             catch (const ObjectNotFoundException&) { return QString("—"); }
+            default: break;
     }
     return {};                                   
 }
@@ -66,6 +69,7 @@ QVariant CatalogOrderTableModel::headerData(int section, Qt::Orientation orienta
         case ColDate: return QString("Дата");
         case ColStatus: return QString("Статус");
         case ColEmployee: return QString("Оформил");
+            default: break;
     }
     return {};
 }

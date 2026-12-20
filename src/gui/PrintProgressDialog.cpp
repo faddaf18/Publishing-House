@@ -1,4 +1,6 @@
 #include "PrintProgressDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QGridLayout>
@@ -13,15 +15,15 @@
 #include <vector>
 
 PrintProgressDialog::PrintProgressDialog(long long printed, long long total, QWidget* parent)
-    : QDialog(parent), printedBefore_(printed), total_(total) {
+    : QDialog(parent), printedBefore_(printed), total_(total),
+      spin_(makeQtOwned<QDoubleSpinBox>(this)), info_(makeQtOwned<QLabel>(this)),
+      bar_(makeQtOwned<QProgressBar>(this)) {
     setWindowTitle("Ход печати");
 
-    info_ = new QLabel;
+
     info_->setTextFormat(Qt::RichText);
-    bar_ = new QProgressBar;
     bar_->setRange(0, 100);
 
-    spin_ = new QDoubleSpinBox;                                                                        
     spin_->setDecimals(0);
     spin_->setRange(0.0, static_cast<double>(total_));
     spin_->setSingleStep(static_cast<double>(total_ >= 1000 ? total_ / 1000 : 1));
@@ -31,14 +33,15 @@ PrintProgressDialog::PrintProgressDialog(long long printed, long long total, QWi
     connect(spin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) { updateInfo(); });
 
                                                              
-    auto* grid = new QGridLayout;
-    grid->addWidget(new QLabel("Добавить:"), 0, 0);
-    grid->addWidget(new QLabel("Убавить:"), 1, 0);
-    const int steps[] = {5, 10, 25, 50, 100};
+    auto gridOwner = std::make_unique<QGridLayout>();
+    auto* grid = gridOwner.get();
+    grid->addWidget(makeQtOwned<QLabel>(this, "Добавить:"), 0, 0);
+    grid->addWidget(makeQtOwned<QLabel>(this, "Убавить:"), 1, 0);
+    constexpr std::array<int, 5> steps{5, 10, 25, 50, 100};
     for (int column = 0; column < 5; ++column) {
         const int p = steps[column];
-        auto* plus = new QPushButton(QString("+%1 %").arg(p));
-        auto* minus = new QPushButton(QString::fromUtf8("−") + QString::number(p) + " %");
+        auto* plus = makeQtOwned<QPushButton>(this, QString("+%1 %").arg(p));
+        auto* minus = makeQtOwned<QPushButton>(this, QString::fromUtf8("−") + QString::number(p) + " %");
         connect(plus, &QPushButton::clicked, this, [this, p] { shiftByPercent(p); });
         connect(minus, &QPushButton::clicked, this, [this, p] { shiftByPercent(-p); });
         grid->addWidget(plus, 0, column + 1);
@@ -46,23 +49,24 @@ PrintProgressDialog::PrintProgressDialog(long long printed, long long total, QWi
     }
     grid->setColumnStretch(6, 1);
 
-    auto* hint = new QLabel("Кнопки сдвигают значение на процент от всего тиража. "
+    auto* hint = makeQtOwned<QLabel>(this, "Кнопки сдвигают значение на процент от всего тиража. "
                             "Изменение вступит в силу после нажатия «Сохранить».");
     hint->setWordWrap(true);
     hint->setStyleSheet("color: #6B5B4B;");
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText("Сохранить");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addWidget(info_);
     layout->addWidget(bar_);
-    layout->addWidget(new QLabel("Напечатано страниц (точное значение):"));
+    layout->addWidget(makeQtOwned<QLabel>(this, "Напечатано страниц (точное значение):"));
     layout->addWidget(spin_);
     layout->addLayout(grid);
+    gridOwner.release();
     layout->addWidget(hint);
     layout->addWidget(buttons);
     setMinimumWidth(620);
@@ -70,7 +74,7 @@ PrintProgressDialog::PrintProgressDialog(long long printed, long long total, QWi
 }
 
 long long PrintProgressDialog::printedPages() const {
-    return static_cast<long long>(std::llround(spin_->value()));
+    return std::llround(spin_->value());
 }
 
 void PrintProgressDialog::shiftByPercent(int percent) {

@@ -21,7 +21,7 @@ class ContractDialog : public QDialog {
     QDateEdit* expiryDateEdit_;
 
     void fillPublications();                               
-    void validate();                                           
+    void validate() const;                                           
 public:
                                                                                        
     ContractDialog(const Repository<Author>& authors,

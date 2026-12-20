@@ -8,14 +8,14 @@
 #include <QPen>
 #include <QRectF>
 
-QPixmap CoverRenderer::render(const QString& title, const QString& author, const std::string& png, const QSize& size) {
+QPixmap CoverRenderer::render(const QString& title, const QString& author, std::string_view png, const QSize& size) {
     QPixmap pixmap(size);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
-    QImage image;
-    if (!png.empty() && image.loadFromData(reinterpret_cast<const uchar*>(png.data()), static_cast<int>(png.size()), "PNG")) {
+    if (QImage image; !png.empty() &&
+        image.loadFromData(reinterpret_cast<const uchar*>(png.data()), static_cast<int>(png.size()), "PNG")) {
                                                                     
         pixmap.fill(QColor("#EFE6D3"));
         const QImage scaled = image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);

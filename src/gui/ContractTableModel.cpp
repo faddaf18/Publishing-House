@@ -17,7 +17,7 @@ ContractTableModel::ContractTableModel(const Repository<Contract>& repo,
     refresh();
 }
 
-int ContractTableModel::columnOf(Column column) const {
+int ContractTableModel::columnOf(int column) const {
     auto it = std::find(columns_.begin(), columns_.end(), column);
     return it == columns_.end() ? -1 : static_cast<int>(it - columns_.begin());
 }
@@ -91,7 +91,7 @@ void ContractTableModel::refresh() {
         visible_.clear();
         if (employeeId_ != 0) {
             const auto allContracts = repo_.getAll();
-            std::copy_if(allContracts.cbegin(), allContracts.cend(), std::back_inserter(visible_),
+            std::copy_if(allContracts.begin(), allContracts.end(), std::back_inserter(visible_),
                          [this](const ContractPtr& contract) {
                              return contract->getEmployeeId() == employeeId_;
                          });

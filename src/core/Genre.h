@@ -2,6 +2,7 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <string_view>
 
                              
 class Genre {
@@ -13,9 +14,9 @@ public:
 
     int getId() const { return id_; }
     const std::string& getName() const { return name_; }
-    void setName(const std::string& name) { name_ = name; }                                     
+    void setName(std::string_view name) { name_.assign(name); }                                     
 
-    bool operator==(const Genre& other) const { return id_ == other.id_; }
+    friend bool operator==(const Genre& left, const Genre& right) { return left.id_ == right.id_; }
 
     friend std::ostream& operator<<(std::ostream& os, const Genre& g);
     friend std::istream& operator>>(std::istream& is, Genre& g);

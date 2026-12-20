@@ -1,4 +1,5 @@
 #pragma once
+#include <utility>
 #include <QAbstractTableModel>
 #include "core/PrintRequest.h"
 #include "core/PrintShop.h"
@@ -9,8 +10,18 @@ class PrintShopTableModel : public QAbstractTableModel {
     const Repository<PrintShop>& repo_;
     const Repository<PrintRequest>& requests_;                                    
 public:
-    enum Column { ColDelete = 0, ColId, ColName, ColCity, ColAddress, ColPrice, ColSetup, ColUsage, ColEdit,
-                  ColumnCount };
+    enum class Column { ColDelete = 0, ColId, ColName, ColCity, ColAddress, ColPrice, ColSetup, ColUsage, ColEdit,
+                  ColumnCountValue };
+    static constexpr int ColDelete = static_cast<int>(Column::ColDelete);
+    static constexpr int ColId = static_cast<int>(Column::ColId);
+    static constexpr int ColName = static_cast<int>(Column::ColName);
+    static constexpr int ColCity = static_cast<int>(Column::ColCity);
+    static constexpr int ColAddress = static_cast<int>(Column::ColAddress);
+    static constexpr int ColPrice = static_cast<int>(Column::ColPrice);
+    static constexpr int ColSetup = static_cast<int>(Column::ColSetup);
+    static constexpr int ColUsage = static_cast<int>(Column::ColUsage);
+    static constexpr int ColEdit = static_cast<int>(Column::ColEdit);
+    static constexpr int ColumnCount = static_cast<int>(Column::ColumnCountValue);
 
     PrintShopTableModel(const Repository<PrintShop>& repo, const Repository<PrintRequest>& requests,
                         QObject* parent = nullptr);

@@ -13,5 +13,5 @@ int main(int argc, char* argv[]) {
     MainWindow window;
     if (!window.login()) return 0;                          
     window.show();
-    return app.exec();
+    return QApplication::exec();
 }

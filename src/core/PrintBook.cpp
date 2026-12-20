@@ -4,10 +4,9 @@
 #include <ostream>
 #include "Exceptions.h"
 
-PrintBook::PrintBook(int id, std::string title, std::string genre, int year, int authorId,
-                     int pageCount, CoverType coverType, int printRun)
-    : Publication(id, std::move(title), std::move(genre), year, authorId),
-      pageCount_(pageCount), coverType_(coverType), printRun_(printRun) {}
+PrintBook::PrintBook(PrintBookData data)
+    : Publication(data.id, std::move(data.title), std::move(data.genre), data.year, data.authorId),
+      pageCount_(data.pageCount), coverType_(data.coverType), printRun_(data.printRun) {}
 
 void PrintBook::setPrintRun(int printRun) {
     if (printRun <= 0) throw InvalidInputException("тираж");

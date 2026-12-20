@@ -4,6 +4,7 @@
 #include <QPainter>
 #include <QPen>
 #include <QRectF>
+#include <algorithm>
 
                                                                                                    
 void ProgressDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
@@ -11,11 +12,11 @@ void ProgressDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     QStyleOptionViewItem background = option;
     initStyleOption(&background, index);
     background.text.clear();                                                                   
-    QStyle* style = option.widget ? option.widget->style() : QApplication::style();
+    const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     style->drawControl(QStyle::CE_ItemViewItem, &background, painter, option.widget);
 
     int percent = index.data(Qt::UserRole + 1).toInt();
-    percent = percent < 0 ? 0 : (percent > 100 ? 100 : percent);
+    percent = std::clamp(percent, 0, 100);
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);

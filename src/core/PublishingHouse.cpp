@@ -2,20 +2,21 @@
 #include <utility>
 #include <algorithm>
 #include <sstream>
+#include <format>
 #include "EBook.h"
 #include "Exceptions.h"
 #include "FileStorage.h"
 #include "PrintBook.h"
 #include "Utils.h"
 
-void PublishingHouse::addAuthor(Author author) {
+void PublishingHousePeople::addAuthor(const Author& author) {
     auto created = std::make_shared<Author>(authors_.nextId(), "", "", "", "", "");
     created->setName(author.getLastName(), author.getFirstName(), author.getMiddleName());
     created->setContacts(author.getEmail(), author.getPhone());
     authors_.add(std::move(created));
 }
 
-void PublishingHouse::validatePublication(const PublicationPtr& publication) const {
+void PublishingHouseEditorial::validatePublication(const PublicationPtr& publication) const {
     if (!publication) throw InvalidInputException("издание");
     if (!util::isValidTitle(publication->getTitle())) throw InvalidInputException("название");
     authors_.findById(publication->getAuthorId());                               
@@ -39,13 +40,13 @@ void PublishingHouse::validatePublication(const PublicationPtr& publication) con
     }
 }
 
-void PublishingHouse::addPublication(PublicationPtr publication) {
+void PublishingHouseEditorial::addPublication(PublicationPtr publication) {
     validatePublication(publication);
     publication->setId(publications_.nextId());
     publications_.add(std::move(publication));
 }
 
-std::string PublishingHouse::updatePublication(int id, const PublicationPtr& data) {
+std::string PublishingHouseEditorial::updatePublication(int id, const PublicationPtr& data) {
     auto existing = publications_.findById(id);
     validatePublication(data);
     const AuthorPtr newAuthor = authors_.findById(data->getAuthorId());
@@ -53,9 +54,9 @@ std::string PublishingHouse::updatePublication(int id, const PublicationPtr& dat
                                                                           
     PublicationPtr updated;
     if (auto book = std::dynamic_pointer_cast<PrintBook>(data)) {
-        updated = std::make_shared<PrintBook>(id, book->getTitle(), book->getGenre(), book->getYear(),
-                                              book->getAuthorId(), book->getPageCount(), book->getCoverType(),
-                                              book->getPrintRun());
+        updated = std::make_shared<PrintBook>(PrintBookData{id, book->getTitle(), book->getGenre(), book->getYear(),
+                                                          book->getAuthorId(), book->getPageCount(), book->getCoverType(),
+                                                          book->getPrintRun()});
     } else {
         auto ebook = std::dynamic_pointer_cast<EBook>(data);
         updated = std::make_shared<EBook>(id, ebook->getTitle(), ebook->getGenre(), ebook->getYear(),
@@ -87,38 +88,23 @@ std::string PublishingHouse::updatePublication(int id, const PublicationPtr& dat
     }
     std::string note;
     if (authorChanged && contractsUpdated > 0)
-        note += "Договоры переоформлены на нового автора: " + std::to_string(contractsUpdated) + ". ";
+        note += std::format("Договоры переоформлены на нового автора: {}. ", contractsUpdated);
     if (requestsUpdated > 0)
-        note += "Число страниц обновлено в заявках на печать: " + std::to_string(requestsUpdated) + ". ";
+        note += std::format("Число страниц обновлено в заявках на печать: {}. ", requestsUpdated);
     return note;
 }
 
-void PublishingHouse::removePublication(int id) {
-    publications_.findById(id);                                              
-                                                                                
-    std::vector<int> toRemove;
-    for (const auto& c : contracts_)
-        if (c->getPublication()->getId() == id) toRemove.push_back(c->getId());
-    for (int cid : toRemove) contracts_.removeById(cid);
-    std::vector<int> requests;                                    
-    for (const auto& r : printRequests_)
-        if (r->getPublicationId() == id) requests.push_back(r->getId());
-    for (int rid : requests) printRequests_.removeById(rid);
-    std::vector<int> orders;                                            
-    for (const auto& o : catalogOrders_)
-        if (o->getPublicationId() == id) orders.push_back(o->getId());
-    for (int oid : orders) catalogOrders_.removeById(oid);
-    try { catalogItems_.removeById(id); } catch (const ObjectNotFoundException&) {}
-    publications_.removeById(id);
+void PublishingHouseEditorial::removePublication(int id) {
+    removePublicationRecords(id);
 }
 
-PublicationPtr PublishingHouse::findPublication(int id) const {
+PublicationPtr PublishingHouseEditorial::findPublication(int id) const {
     return publications_.findById(id);
 }
 
-std::pair<AuthorPtr, PublicationPtr> PublishingHouse::checkTerms(
-    int authorId, int publicationId, double royaltyPercent, const std::string& signDate,
-    const std::string& expiryDate) const {
+std::pair<AuthorPtr, PublicationPtr> PublishingHouseEditorial::checkTerms(
+    int authorId, int publicationId, double royaltyPercent, std::string_view signDate,
+    std::string_view expiryDate) const {
     auto author = authors_.findById(authorId);
     auto publication = publications_.findById(publicationId);
     if (publication->getAuthorId() != authorId)
@@ -131,7 +117,7 @@ std::pair<AuthorPtr, PublicationPtr> PublishingHouse::checkTerms(
     return {author, publication};
 }
 
-Contract& PublishingHouse::signContract(int authorId, int publicationId, double royaltyPercent,
+Contract& PublishingHouseEditorial::signContract(int authorId, int publicationId, double royaltyPercent,
                                         std::string signDate, std::string expiryDate,
                                         int employeeId) {
     auto [author, publication] =
@@ -146,7 +132,7 @@ Contract& PublishingHouse::signContract(int authorId, int publicationId, double 
     return *contract;
 }
 
-Contract& PublishingHouse::updateContract(int contractId, int authorId, int publicationId,
+Contract& PublishingHouseEditorial::updateContract(int contractId, int authorId, int publicationId,
                                           double royaltyPercent, std::string signDate,
                                           std::string expiryDate) {
     auto contract = contracts_.findById(contractId);
@@ -157,74 +143,80 @@ Contract& PublishingHouse::updateContract(int contractId, int authorId, int publ
     return *contract;
 }
 
-void PublishingHouse::removeContract(int contractId) { contracts_.removeById(contractId); }
+void PublishingHouseEditorial::removeContract(int contractId) { contracts_.removeById(contractId); }
 
-void PublishingHouse::changeContractStatus(int contractId, ContractStatus status) {
+void PublishingHouseEditorial::changeContractStatus(int contractId, ContractStatus status) const {
     auto contract = contracts_.findById(contractId);
-    bool reviving = status == ContractStatus::Signed || status == ContractStatus::Active;
-    if (reviving && contract->isExpired(util::todayIso()))
+    if (const bool reviving = status == ContractStatus::Signed || status == ContractStatus::Active;
+        reviving && contract->isExpired(util::todayIso()))
         throw ContractExpiredException(contractId);
     contract->setStatus(status);
 }
 
-std::vector<PublicationPtr> PublishingHouse::searchByTitle(const std::string& text) const {
+std::vector<PublicationPtr> PublishingHouseEditorial::searchByTitle(std::string_view text) const {
     std::string needle = util::toLowerUtf8(text);
     return publications_.findIf([&needle](const Publication& p) {
         return util::toLowerUtf8(p.getTitle()).find(needle) != std::string::npos;
     });
 }
 
-std::vector<PublicationPtr> PublishingHouse::filterByGenre(const std::string& genre) const {
+std::vector<PublicationPtr> PublishingHouseEditorial::filterByGenre(std::string_view genre) const {
     return publications_.findIf([&genre](const Publication& p) { return p.getGenre() == genre; });
 }
 
 namespace {
 template <typename T>
-int three(const T& x, const T& y) { return x < y ? -1 : (y < x ? 1 : 0); }
+int three(const T& x, const T& y) {
+    if (x < y) return -1;
+    if (y < x) return 1;
+    return 0;
+}
 }
 
-void PublishingHouse::sortPublicationsByYear() { sortPublications(PublicationSortKey::Year, true); }
+void PublishingHouseEditorial::sortPublicationsByYear() { sortPublications(PublicationSortKey::Year, true); }
 
-void PublishingHouse::sortPublications(PublicationSortKey key, bool ascending) {
+void PublishingHouseEditorial::sortPublications(PublicationSortKey key, bool ascending) {
+    using enum PublicationSortKey;
     auto authorName = [this](int id) {
-        try { return util::toLowerUtf8(authors_.findById(id)->getFullName()); }
-        catch (const PublishingException&) { return std::string(); }
+        if (!authors_.containsId(id)) return std::string();
+        return util::toLowerUtf8(authors_.findById(id)->getFullName());
     };
     publications_.sortBy([this, key, ascending, authorName](const PublicationPtr& a, const PublicationPtr& b) {
         int c = 0;
         switch (key) {
-            case PublicationSortKey::Id:    c = three(a->getId(), b->getId()); break;
-            case PublicationSortKey::Title:
+            case Id:    c = three(a->getId(), b->getId()); break;
+            case Title:
                 c = three(util::toLowerUtf8(a->getTitle()), util::toLowerUtf8(b->getTitle())); break;
-            case PublicationSortKey::Author:
+            case Author:
                 c = three(authorName(a->getAuthorId()), authorName(b->getAuthorId())); break;
-            case PublicationSortKey::Genre:
+            case Genre:
                 c = three(util::toLowerUtf8(a->getGenre()), util::toLowerUtf8(b->getGenre())); break;
-            case PublicationSortKey::Year:  c = three(a->getYear(), b->getYear()); break;
-            case PublicationSortKey::Type:  c = three(a->typeName(), b->typeName()); break;
-            case PublicationSortKey::Cost:  c = three(a->calculateCost(), b->calculateCost()); break;
-            case PublicationSortKey::Days:  c = three(a->productionDays(), b->productionDays()); break;
+            case Year:  c = three(a->getYear(), b->getYear()); break;
+            case Type:  c = three(a->typeName(), b->typeName()); break;
+            case Cost:  c = three(a->calculateCost(), b->calculateCost()); break;
+            case Days:  c = three(a->productionDays(), b->productionDays()); break;
         }
         if (c == 0) return a->getId() < b->getId();                               
         return ascending ? c < 0 : c > 0;
     });
 }
 
-void PublishingHouse::sortContracts(ContractSortKey key, bool ascending) {
+void PublishingHouseEditorial::sortContracts(ContractSortKey key, bool ascending) {
+    using enum ContractSortKey;
     contracts_.sortBy([key, ascending](const ContractPtr& a, const ContractPtr& b) {
         int c = 0;
         switch (key) {
-            case ContractSortKey::Id:         c = three(a->getId(), b->getId()); break;
-            case ContractSortKey::AuthorName:
+            case Id:         c = three(a->getId(), b->getId()); break;
+            case AuthorName:
                 c = three(util::toLowerUtf8(a->getAuthor()->getFullName()),
                           util::toLowerUtf8(b->getAuthor()->getFullName())); break;
-            case ContractSortKey::PublicationTitle:
+            case PublicationTitle:
                 c = three(util::toLowerUtf8(a->getPublication()->getTitle()),
                           util::toLowerUtf8(b->getPublication()->getTitle())); break;
-            case ContractSortKey::Royalty:    c = three(a->getRoyaltyPercent(), b->getRoyaltyPercent()); break;
-            case ContractSortKey::SignDate:   c = three(a->getSignDate(), b->getSignDate()); break;
-            case ContractSortKey::ExpiryDate: c = three(a->getExpiryDate(), b->getExpiryDate()); break;
-            case ContractSortKey::Status:
+            case Royalty:    c = three(a->getRoyaltyPercent(), b->getRoyaltyPercent()); break;
+            case SignDate:   c = three(a->getSignDate(), b->getSignDate()); break;
+            case ExpiryDate: c = three(a->getExpiryDate(), b->getExpiryDate()); break;
+            case Status:
                 c = three(static_cast<int>(a->getStatus()), static_cast<int>(b->getStatus())); break;
         }
         if (c == 0) return a->getId() < b->getId();
@@ -233,7 +225,7 @@ void PublishingHouse::sortContracts(ContractSortKey key, bool ascending) {
 }
 
                                                                             
-std::vector<AuthorPtr> PublishingHouse::searchAuthors(const std::string& text) const {
+std::vector<AuthorPtr> PublishingHouseEditorial::searchAuthors(const std::string& text) const {
     std::vector<std::string> tokens;
     std::string current;
     for (char ch : util::toLowerUtf8(text)) {
@@ -248,13 +240,13 @@ std::vector<AuthorPtr> PublishingHouse::searchAuthors(const std::string& text) c
 
     return authors_.findIf([&tokens](const Author& a) {
         const std::string full = util::toLowerUtf8(a.getFullName());
-        for (const auto& t : tokens)
-            if (full.find(t) == std::string::npos) return false;
-        return true;
+        return std::all_of(tokens.begin(), tokens.end(), [&full](const std::string& token) {
+            return full.find(token) != std::string::npos;
+        });
     });
 }
 
-double PublishingHouse::calculateRoyalty(int contractId, double revenue) const {
+double PublishingHouseEditorial::calculateRoyalty(int contractId, double revenue) const {
     auto contract = contracts_.findById(contractId);
     if (contract->getStatus() == ContractStatus::Expired ||
         contract->isExpired(util::todayIso()))
@@ -263,7 +255,7 @@ double PublishingHouse::calculateRoyalty(int contractId, double revenue) const {
     return contract->calculateRoyalty(revenue);
 }
 
-void PublishingHouse::loadSampleData() {
+void PublishingHousePersistence::loadSampleData() {
     contracts_.clear();                                                                 
     catalogOrders_.clear();
     catalogItems_.clear();
@@ -278,19 +270,20 @@ void PublishingHouse::loadSampleData() {
     addAuthor(Author(0, "Смирнова", "Елена", "Викторовна", "smirnova@example.by", "+375 33 222-33-44"));
     addAuthor(Author(0, "Кузнецов", "Дмитрий", "Андреевич", "kuznetsov@example.by", "+375 44 333-44-55"));
 
-    addPublication(std::make_shared<PrintBook>(0, "Тихий берег", "Роман", 2022, 1, 384,
-                                               CoverType::Hard, 3000));
-    addPublication(std::make_shared<PrintBook>(0, "Дорога к дому", "Проза", 2020, 1, 256,
-                                               CoverType::Soft, 2000));
-    addPublication(std::make_shared<PrintBook>(0, "Сказки северного леса", "Детская литература",
-                                               2023, 2, 96, CoverType::Hard, 5000));
+    addPublication(std::make_shared<PrintBook>(PrintBookData{0, "Тихий берег", "Роман", 2022, 1, 384,
+                                                                          CoverType::Hard, 3000}));
+    addPublication(std::make_shared<PrintBook>(PrintBookData{0, "Дорога к дому", "Проза", 2020, 1, 256,
+                                                                          CoverType::Soft, 2000}));
+    addPublication(std::make_shared<PrintBook>(PrintBookData{0, "Сказки северного леса", "Детская литература",
+                                                                          2023, 2, 96, CoverType::Hard, 5000}));
     addPublication(std::make_shared<EBook>(0, "Город под дождём", "Детектив", 2024, 2, 3.2,
                                            EBookFormat::EPUB));
     addPublication(std::make_shared<EBook>(0, "Основы программирования на C++", "Учебник", 2021, 3,
                                            18.5, EBookFormat::PDF));
 
-    const int e1 = employeeIdByLogin("ivanova"), e2 = employeeIdByLogin("petrov"),
-              e3 = employeeIdByLogin("sidorova");
+    const int e1 = employeeIdByLogin("ivanova");
+    const int e2 = employeeIdByLogin("petrov");
+    const int e3 = employeeIdByLogin("sidorova");
     signContract(1, 1, 12.0, "2022-02-01", "2030-02-01", e1);
     changeContractStatus(1, ContractStatus::Active);
     signContract(2, 3, 10.0, "2023-03-15", "2028-03-15", e2);                                  
@@ -300,28 +293,28 @@ void PublishingHouse::loadSampleData() {
     changeContractStatus(4, ContractStatus::Expired);                                   
 
                                                             
-    createPrintRequest(1, 1, 3000, BindingType::Hardcover, PrintPriority::Normal, 0.0, "Основной тираж", e1,
+    createPrintRequest({1, 1, 3000, BindingType::Hardcover, PrintPriority::Normal, 0.0, "Основной тираж"}, e1,
                        "2026-11-10");
     changePrintStatus(1, PrintStatus::Approved, e2, "2026-11-12", "Макет утверждён");
     changePrintStatus(1, PrintStatus::Printing, e1, "2026-11-15", "Передано в печать");
     updatePrintProgress(1, 460800, e1, "2026-11-28");                                         
 
-    createPrintRequest(3, 3, 5000, BindingType::Hardcover, PrintPriority::Urgent, 350.0,
-                       "Срочный заказ к книжной ярмарке", e2, "2026-10-01");
+    createPrintRequest({3, 3, 5000, BindingType::Hardcover, PrintPriority::Urgent, 350.0,
+                        "Срочный заказ к книжной ярмарке"}, e2, "2026-10-01");
     changePrintStatus(2, PrintStatus::Approved, e2, "2026-10-02");
     changePrintStatus(2, PrintStatus::Printing, e2, "2026-10-04");
     updatePrintProgress(2, 480000, e2, "2026-10-09");                                                     
     changePrintStatus(2, PrintStatus::Ready, e2, "2026-10-12", "Тираж упакован");
 
-    createPrintRequest(2, 2, 2000, BindingType::Perfect, PrintPriority::Normal, 0.0, "", e1, "2026-11-25");
+    createPrintRequest({2, 2, 2000, BindingType::Perfect, PrintPriority::Normal, 0.0, ""}, e1, "2026-11-25");
 
-    createPrintRequest(2, 1, 500, BindingType::Spiral, PrintPriority::Normal, 0.0, "Пробный тираж", e3,
+    createPrintRequest({2, 1, 500, BindingType::Spiral, PrintPriority::Normal, 0.0, "Пробный тираж"}, e3,
                        "2026-09-05");
     changePrintStatus(4, PrintStatus::Approved, e3, "2026-09-06");
     changePrintStatus(4, PrintStatus::Cancelled, e3, "2026-09-10", "Типография не успевает по срокам");
 
                                                                                          
-    createPrintRequest(2, 2, 2000, BindingType::Perfect, PrintPriority::Normal, 0.0, "Первый тираж", e1,
+    createPrintRequest({2, 2, 2000, BindingType::Perfect, PrintPriority::Normal, 0.0, "Первый тираж"}, e1,
                        "2026-08-01");
     changePrintStatus(5, PrintStatus::Approved, e1, "2026-08-02");
     changePrintStatus(5, PrintStatus::Printing, e1, "2026-08-04");

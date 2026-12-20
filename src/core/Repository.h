@@ -47,8 +47,9 @@ public:
     template <typename Pred>
     std::vector<Ptr> findIf(Pred pred) const {
         std::vector<Ptr> result;
-        std::copy_if(items_.begin(), items_.end(), std::back_inserter(result),
-                     [&pred](const Ptr& p) { return pred(*p); });
+        for (const auto& item : items_) {
+            if (pred(*item)) result.push_back(item);
+        }
         return result;
     }
 
@@ -60,6 +61,10 @@ public:
         int maxId = 0;
         for (const auto& it : items_) maxId = std::max(maxId, it->getId());
         return maxId + 1;
+    }
+
+    bool containsId(int id) const {
+        return std::any_of(items_.begin(), items_.end(), [id](const Ptr& item) { return item->getId() == id; });
     }
 
     std::size_t size() const { return items_.size(); }

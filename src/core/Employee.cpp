@@ -10,7 +10,7 @@ Employee::Employee(int id, std::string login, std::string fullName, std::string 
     : id_(id), login_(std::move(login)), fullName_(std::move(fullName)),
       position_(std::move(position)), passwordHash_(std::move(passwordHash)) {}
 
-bool Employee::checkPassword(const std::string& password) const {
+bool Employee::checkPassword(std::string_view password) const {
     return util::hashPassword(login_, password) == passwordHash_;
 }
 
@@ -22,7 +22,10 @@ std::ostream& operator<<(std::ostream& os, const Employee& e) {
 
 std::istream& operator>>(std::istream& is, Employee& e) {
     int id;
-    std::string login, fullName, position, hash;
+    std::string login;
+    std::string fullName;
+    std::string position;
+    std::string hash;
     if (is >> id >> std::quoted(login) >> std::quoted(fullName) >> std::quoted(position) >>
         std::quoted(hash))
         e = Employee(id, login, fullName, position, hash);

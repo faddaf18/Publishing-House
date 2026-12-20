@@ -4,19 +4,15 @@
 #include <ostream>
 #include <utility>
 
-PrintRequest::PrintRequest(int id, int publicationId, int shopId, int employeeId, long long copies,
-                           int pagesPerCopy, BindingType binding, PrintPriority priority,
-                           std::string createdDate, std::string plannedDate, std::string note,
-                           double extraCosts)
-    : id_(id), publicationId_(publicationId), shopId_(shopId), employeeId_(employeeId), copies_(copies),
-      pagesPerCopy_(pagesPerCopy), binding_(binding), priority_(priority), extraCosts_(extraCosts),
-      createdDate_(std::move(createdDate)), plannedDate_(std::move(plannedDate)),
-      note_(std::move(note)) {}
+PrintRequest::PrintRequest(PrintRequestInit data)
+    : PrintRequestState(std::move(data)) {}
 
 int PrintRequest::progressPercent() const {
     const long long total = totalPages();
     if (total <= 0) return 0;
-    const long long p = printedPages_ < 0 ? 0 : (printedPages_ > total ? total : printedPages_);
+    long long p = printedPages_;
+    if (p < 0) p = 0;
+    if (p > total) p = total;
     return static_cast<int>(p * 100 / total);
 }
 
@@ -26,9 +22,10 @@ double PrintRequest::estimate(const PrintShop& shop) const {
 
                                                                                                 
 double PrintRequest::spent(const PrintShop& shop) const {
-    const bool bindingStarted = status_ == PrintStatus::Binding || status_ == PrintStatus::Ready ||
-                                status_ == PrintStatus::Delivered;
-    const bool started = printedPages_ > 0 || bindingStarted || status_ == PrintStatus::Printing;
+    using enum PrintStatus;
+    const bool bindingStarted = status_ == Binding || status_ == Ready ||
+                                status_ == Delivered;
+    const bool started = printedPages_ > 0 || bindingStarted || status_ == Printing;
     double sum = 0;
     if (started) sum += shop.getSetupFee();
     sum += static_cast<double>(printedPages_) * shop.getPricePerPage();
@@ -48,10 +45,20 @@ std::ostream& operator<<(std::ostream& os, const PrintRequest& r) {
 }
 
 std::istream& operator>>(std::istream& is, PrintRequest& r) {
-    int id, pub, shop, emp, pages, binding, priority, status;
-    long long copies, printed;
+    int id;
+    int pub;
+    int shop;
+    int emp;
+    int pages;
+    int binding;
+    int priority;
+    int status;
+    long long copies;
+    long long printed;
     double extra;
-    std::string created, planned, note;
+    std::string created;
+    std::string planned;
+    std::string note;
     if (!(is >> id >> pub >> shop >> emp >> copies >> pages >> binding >> priority >> status >> printed >>
           extra >> std::quoted(created) >> std::quoted(planned) >> std::quoted(note)))
         return is;
@@ -60,8 +67,9 @@ std::istream& operator>>(std::istream& is, PrintRequest& r) {
         is.setstate(std::ios::failbit);
         return is;
     }
-    r = PrintRequest(id, pub, shop, emp, copies, pages, static_cast<BindingType>(binding),
-                     static_cast<PrintPriority>(priority), created, planned, note, extra);
+    r = PrintRequest(PrintRequestInit{id, pub, shop, emp, copies, pages,
+                                      static_cast<BindingType>(binding),
+                                      static_cast<PrintPriority>(priority), created, planned, note, extra});
     r.status_ = static_cast<PrintStatus>(status);
     r.printedPages_ = printed;
     return is;

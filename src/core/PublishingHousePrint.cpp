@@ -1,5 +1,6 @@
                                                                    
 #include <algorithm>
+#include <format>
 #include <utility>
 #include "EBook.h"
 #include "Exceptions.h"
@@ -9,31 +10,63 @@
 
 namespace {
 template <typename T>
-int three(const T& x, const T& y) { return x < y ? -1 : (y < x ? 1 : 0); }
+int three(const T& x, const T& y) {
+    if (x < y) return -1;
+    if (y < x) return 1;
+    return 0;
+}
 
 void validatePrintProgressForStatus(PrintStatus status, long long printedPages, long long total) {
+    using enum PrintStatus;
     const bool complete = printedPages == total;
     switch (status) {
-        case PrintStatus::New:
-        case PrintStatus::Approved:
+        case New:
+        case Approved:
             if (printedPages != 0)
-                throw InvalidInputException(std::string("напечатано страниц (для статуса «") + toString(status) +
-                                            "» должно быть 0)");
+                throw InvalidInputException(std::format("напечатано страниц (для статуса «{}» должно быть 0)", toString(status)));
             break;
-        case PrintStatus::Printing:
+        case Printing:
             if (complete)
                 throw InvalidInputException("статус (всё напечатано — выберите «Переплёт» или дальше)");
             break;
-        case PrintStatus::Binding:
-        case PrintStatus::Ready:
-        case PrintStatus::Delivered:
+        case Binding:
+        case Ready:
+        case Delivered:
             if (!complete)
-                throw InvalidInputException(std::string("напечатано страниц (для статуса «") + toString(status) +
-                                            "» должен быть напечатан весь тираж: " + std::to_string(total) + ")");
+                throw InvalidInputException(std::format("напечатано страниц (для статуса «{}» должен быть напечатан весь тираж: {})",
+                                                        toString(status), total));
             break;
-        case PrintStatus::Cancelled:
+        case Cancelled:
             break;
     }
+}
+
+void validatePrintRequestData(const PrintRequestData& data, long long totalPages) {
+    if (data.copies < 1 || data.copies > 1000000) {
+        throw InvalidInputException("тираж (от 1 до 1 000 000)");
+    }
+    if (data.extraCosts < 0 || data.extraCosts > 1000000) {
+        throw InvalidInputException("дополнительные расходы");
+    }
+    if (!data.note.empty() && !util::isValidTitle(data.note, 200)) {
+        throw InvalidInputException("примечание");
+    }
+    int year;
+    int month;
+    int day;
+    if (!util::parseIsoDate(data.createdDate, year, month, day)) {
+        throw InvalidInputException("дата создания");
+    }
+    if (!util::parseIsoDate(data.plannedDate, year, month, day)) {
+        throw InvalidInputException("плановая дата");
+    }
+    if (data.plannedDate < data.createdDate) {
+        throw InvalidInputException("плановая дата (раньше даты создания)");
+    }
+    if (data.printedPages < 0 || data.printedPages > totalPages) {
+        throw InvalidInputException(std::format("напечатано страниц (от 0 до {})", totalPages));
+    }
+    validatePrintProgressForStatus(data.status, data.printedPages, totalPages);
 }
 
 void checkShopData(const std::string& name, const std::string& city, const std::string& address,
@@ -48,40 +81,45 @@ void checkShopData(const std::string& name, const std::string& city, const std::
 
                                                
 
-void PublishingHouse::addPrintShop(const std::string& name, const std::string& city,
+void PublishingHousePrint::addPrintShop(const std::string& name, const std::string& city,
                                    const std::string& address, double pricePerPage, double setupFee) {
     checkShopData(name, city, address, pricePerPage, setupFee);
     printShops_.add(std::make_shared<PrintShop>(printShops_.nextId(), name, city, address, pricePerPage, setupFee));
 }
 
-void PublishingHouse::updatePrintShop(int id, const std::string& name, const std::string& city,
-                                      const std::string& address, double pricePerPage, double setupFee) {
+void PublishingHousePrint::updatePrintShop(int id, const std::string& name, const std::string& city,
+                                      const std::string& address, double pricePerPage, double setupFee) const {
     auto shop = printShops_.findById(id);
     checkShopData(name, city, address, pricePerPage, setupFee);
     *shop = PrintShop(id, name, city, address, pricePerPage, setupFee);
 }
 
-int PublishingHouse::shopUsage(int shopId) const {
+int PublishingHousePrint::shopUsage(int shopId) const {
     int n = 0;
     for (const auto& r : printRequests_) if (r->getShopId() == shopId) ++n;
     return n;
 }
 
-void PublishingHouse::removePrintShop(int id) {
+void PublishingHousePrint::removePrintShop(int id) {
     auto shop = printShops_.findById(id);
-    const int used = shopUsage(id);
-    if (used > 0)
-        throw PublishingException("По типографии «" + shop->getName() + "» есть заявки (" +
-                                  std::to_string(used) + "), удалить её нельзя");
+    if (const int used = shopUsage(id); used > 0) {
+        throw PublishingException(std::format("По типографии «{}» есть заявки ({}), удалить её нельзя",
+                                                shop->getName(), used));
+    }
     printShops_.removeById(id);
 }
 
                                                      
 
-PrintRequest& PublishingHouse::createPrintRequest(int publicationId, int shopId, long long copies,
-                                                  BindingType binding, PrintPriority priority,
-                                                  double extraCosts, const std::string& note,
-                                                  int employeeId, const std::string& today) {
+PrintRequest& PublishingHousePrint::createPrintRequest(const PrintRequestCreation& data, int employeeId,
+                                                  const std::string& today) {
+    const int publicationId = data.publicationId;
+    const int shopId = data.shopId;
+    const long long copies = data.copies;
+    const BindingType binding = data.binding;
+    const PrintPriority priority = data.priority;
+    const double extraCosts = data.extraCosts;
+    const std::string& note = data.note;
     auto publication = publications_.findById(publicationId);
     auto book = std::dynamic_pointer_cast<PrintBook>(publication);
     if (!book) throw InvalidInputException("издание (электронную книгу печатать не нужно)");
@@ -91,17 +129,22 @@ PrintRequest& PublishingHouse::createPrintRequest(int publicationId, int shopId,
     if (extraCosts < 0 || extraCosts > 1000000) throw InvalidInputException("дополнительные расходы");
     if (!note.empty() && !util::isValidTitle(note, 200)) throw InvalidInputException("примечание");
 
-    auto request = std::make_shared<PrintRequest>(
+    auto request = std::make_shared<PrintRequest>(PrintRequestInit{
         printRequests_.nextId(), publicationId, shopId, employeeId, copies, book->getPageCount(), binding,
-        priority, today, util::addDays(today, calcPrintDays(copies, binding, priority)), note, extraCosts);
+        priority, today, util::addDays(today, calcPrintDays(copies, binding, priority)), note, extraCosts});
     request->addEvent({today, PrintStatus::New, employeeId, "Заявка создана", PrintStatus::New, 0, extraCosts});
     printRequests_.add(request);
     return *request;
 }
 
-void PublishingHouse::updatePrintRequest(int id, int shopId, long long copies, BindingType binding,
-                                         PrintPriority priority, double extraCosts, const std::string& note,
-                                         int employeeId, const std::string& today) {
+void PublishingHousePrint::updatePrintRequest(int id, const PrintRequestUpdate& data, int employeeId,
+                                         const std::string& today) const {
+    const int shopId = data.shopId;
+    const long long copies = data.copies;
+    const BindingType binding = data.binding;
+    const PrintPriority priority = data.priority;
+    const double extraCosts = data.extraCosts;
+    const std::string& note = data.note;
     auto r = printRequests_.findById(id);
     printShops_.findById(shopId);
     if (employeeId != 0) employees_.findById(employeeId);
@@ -126,7 +169,7 @@ void PublishingHouse::updatePrintRequest(int id, int shopId, long long copies, B
     if (extraCosts != r->getExtraCosts()) {                                                                 
         const double before = r->getExtraCosts();
         const PrintEvent snapshot{today, r->getStatus(), employeeId,
-                                  "Доп. расходы: " + util::formatMoney(before) + " → " + util::formatMoney(extraCosts) + " BYN",
+                                  std::format("Доп. расходы: {} → {} BYN", util::formatMoney(before), util::formatMoney(extraCosts)),
                                   r->getStatus(), r->getPrintedPages(), before};
         r->setExtraCosts(extraCosts);
         r->addEvent(snapshot);
@@ -134,17 +177,17 @@ void PublishingHouse::updatePrintRequest(int id, int shopId, long long copies, B
     r->setNote(note);
 }
 
-void PublishingHouse::changePrintStatus(int id, PrintStatus next, int employeeId, const std::string& today,
-                                        const std::string& note) {
+void PublishingHousePrint::changePrintStatus(int id, PrintStatus next, int employeeId, const std::string& today,
+                                        const std::string& note) const {
+    using enum PrintStatus;
     auto r = printRequests_.findById(id);
     if (employeeId != 0) employees_.findById(employeeId);
-    const auto allowed = allowedNext(r->getStatus());
-    if (std::find(allowed.begin(), allowed.end(), next) == allowed.end())
-        throw PublishingException(std::string("Недопустимый переход статуса: «") + toString(r->getStatus()) +
-                                  "» → «" + toString(next) + "»");
-    if (next == PrintStatus::Binding && r->getPrintedPages() < r->totalPages())
-        throw PublishingException("Печать ещё не завершена: напечатано " + std::to_string(r->getPrintedPages()) +
-                                  " из " + std::to_string(r->totalPages()) + " стр.");
+    if (const auto allowed = allowedNext(r->getStatus()); std::find(allowed.begin(), allowed.end(), next) == allowed.end()) {
+        throw PublishingException(std::format("Недопустимый переход статуса: «{}» → «{}»",
+                                                toString(r->getStatus()), toString(next)));
+    }
+    if (next == Binding && r->getPrintedPages() < r->totalPages())
+        throw PublishingException(std::format("Печать ещё не завершена: напечатано {} из {} стр.", r->getPrintedPages(), r->totalPages()));
     if (!note.empty() && !util::isValidTitle(note, 200)) throw InvalidInputException("примечание");
     const PrintEvent event{today, next, employeeId, note.empty() ? std::string(toString(next)) : note,
                            r->getStatus(), r->getPrintedPages(), r->getExtraCosts()};
@@ -152,7 +195,7 @@ void PublishingHouse::changePrintStatus(int id, PrintStatus next, int employeeId
     r->addEvent(event);
 }
 
-void PublishingHouse::updatePrintProgress(int id, long long printedPages, int employeeId, const std::string& today) {
+void PublishingHousePrint::updatePrintProgress(int id, long long printedPages, int employeeId, const std::string& today) const {
     auto r = printRequests_.findById(id);
     if (employeeId != 0) employees_.findById(employeeId);
     if (r->getStatus() != PrintStatus::Approved && r->getStatus() != PrintStatus::Printing)
@@ -160,7 +203,7 @@ void PublishingHouse::updatePrintProgress(int id, long long printedPages, int em
     if (printedPages < 0)
         throw InvalidInputException("напечатано страниц (не может быть меньше нуля)");
     if (printedPages > r->totalPages())
-        throw InvalidInputException("напечатано страниц (больше, чем в тираже: " + std::to_string(r->totalPages()) + ")");
+        throw InvalidInputException(std::format("напечатано страниц (больше, чем в тираже: {})", r->totalPages()));
     if (printedPages == r->getPrintedPages()) return;                          
 
     const PrintStatus before = r->getStatus();
@@ -178,12 +221,11 @@ void PublishingHouse::updatePrintProgress(int id, long long printedPages, int em
     }
                                                                    
     r->addEvent({today, r->getStatus(), employeeId,
-                 "Напечатано " + std::to_string(printedPages) + " из " + std::to_string(r->totalPages()) +
-                     " стр. (" + std::to_string(r->progressPercent()) + " %)" + note,
+                 std::format("Напечатано {} из {} стр. ({} %){}", printedPages, r->totalPages(), r->progressPercent(), note),
                  before, beforePrinted, beforeExtra});
 }
 
-std::string PublishingHouse::undoPrintAction(int id) {
+std::string PublishingHousePrint::undoPrintAction(int id) const {
     auto r = printRequests_.findById(id);
     if (r->getHistory().size() < 2) throw PublishingException("Отменять нечего: в истории только создание заявки");
     if (!r->canUndo())
@@ -192,24 +234,25 @@ std::string PublishingHouse::undoPrintAction(int id) {
     return undone.note;
 }
 
-void PublishingHouse::removePrintRequest(int id) {
+void PublishingHousePrint::removePrintRequest(int id) {
     auto r = printRequests_.findById(id);
     if (r->getStatus() == PrintStatus::Printing || r->getStatus() == PrintStatus::Binding)
         throw PublishingException("Заявка в работе (печать или переплёт), удалить её нельзя");
     printRequests_.removeById(id);
 }
 
-double PublishingHouse::printEstimate(int requestId) const {
+double PublishingHousePrint::printEstimate(int requestId) const {
     auto r = printRequests_.findById(requestId);
     return r->estimate(*printShops_.findById(r->getShopId()));
 }
 
-double PublishingHouse::printSpent(int requestId) const {
+double PublishingHousePrint::printSpent(int requestId) const {
     auto r = printRequests_.findById(requestId);
     return r->spent(*printShops_.findById(r->getShopId()));
 }
 
-void PublishingHouse::sortPrintRequests(PrintSortKey key, bool ascending) {
+void PublishingHousePrint::sortPrintRequests(PrintSortKey key, bool ascending) {
+    using enum PrintSortKey;
     printRequests_.sortBy([this, key, ascending](const PrintRequestPtr& a, const PrintRequestPtr& b) {
         int c = 0;
         switch (key) {
@@ -240,8 +283,8 @@ void PublishingHouse::sortPrintRequests(PrintSortKey key, bool ascending) {
 }
 
                                                                                                          
-std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d, int employeeId,
-                                              const std::string& today) {
+std::string PublishingHousePrint::editPrintRequest(int id, const PrintRequestData& d, int employeeId,
+                                              const std::string& today) const {
     auto r = printRequests_.findById(id);
     auto publication = publications_.findById(d.publicationId);
     auto book = std::dynamic_pointer_cast<PrintBook>(publication);
@@ -249,27 +292,15 @@ std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d,
     auto shop = printShops_.findById(d.shopId);
     if (employeeId != 0) employees_.findById(employeeId);
     if (d.creatorId != 0) employees_.findById(d.creatorId);
-    if (d.copies < 1 || d.copies > 1000000) throw InvalidInputException("тираж (от 1 до 1 000 000)");
-    if (d.extraCosts < 0 || d.extraCosts > 1000000) throw InvalidInputException("дополнительные расходы");
-    if (!d.note.empty() && !util::isValidTitle(d.note, 200)) throw InvalidInputException("примечание");
-    int y, m, day;
-    if (!util::parseIsoDate(d.createdDate, y, m, day)) throw InvalidInputException("дата создания");
-    if (!util::parseIsoDate(d.plannedDate, y, m, day)) throw InvalidInputException("плановая дата");
-    if (d.plannedDate < d.createdDate) throw InvalidInputException("плановая дата (раньше даты создания)");
-
     const bool publicationChanged = d.publicationId != r->getPublicationId();
     const int pages = publicationChanged ? book->getPageCount() : r->getPagesPerCopy();
     const long long total = d.copies * pages;
-    if (d.printedPages < 0 || d.printedPages > total)
-        throw InvalidInputException("напечатано страниц (от 0 до " + std::to_string(total) + ")");
-
-                                                 
-    validatePrintProgressForStatus(d.status, d.printedPages, total);
+    validatePrintRequestData(d, total);
 
                                    
     std::vector<std::string> changes;
     auto changed = [&changes](const std::string& what, const std::string& from, const std::string& to) {
-        if (from != to) changes.push_back(what + ": " + from + " → " + to);
+        if (from != to) changes.emplace_back(std::format("{}: {} → {}", what, from, to));
     };
     changed("издание", publications_.findById(r->getPublicationId())->getTitle(), publication->getTitle());
     changed("типография", printShops_.findById(r->getShopId())->getName(), shop->getName());
@@ -282,7 +313,7 @@ std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d,
     changed("дата создания", util::isoToRu(r->getCreatedDate()), util::isoToRu(d.createdDate));
     changed("плановая дата", util::isoToRu(r->getPlannedDate()), util::isoToRu(d.plannedDate));
     changed("создатель", employeeName(r->getEmployeeId()), employeeName(d.creatorId));
-    if (r->getNote() != d.note) changes.push_back("примечание изменено");
+    if (r->getNote() != d.note) changes.emplace_back("примечание изменено");
     if (changes.empty()) return "";
 
     const PrintStatus prevStatus = r->getStatus();
@@ -303,7 +334,9 @@ std::string PublishingHouse::editPrintRequest(int id, const PrintRequestData& d,
     r->setNote(d.note);
 
     std::string description = "Изменено вручную";
-    for (size_t i = 0; i < changes.size(); ++i) description += (i == 0 ? ": " : "; ") + changes[i];
+    for (std::size_t i = 0; i < changes.size(); ++i) {
+        description = std::format("{}{}{}", description, i == 0 ? ": " : "; ", changes[i]);
+    }
     r->addEvent({today, d.status, employeeId, description, prevStatus, prevPrinted, prevExtra});
     return description;
 }

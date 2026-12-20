@@ -3,6 +3,7 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include "Author.h"
 #include "Publication.h"
@@ -10,12 +11,13 @@
 enum class ContractStatus { Draft, Signed, Active, Expired, Terminated };
 
 inline const char* toString(ContractStatus s) {
+    using enum ContractStatus;
     switch (s) {
-        case ContractStatus::Draft:      return "Черновик";
-        case ContractStatus::Signed:     return "Подписан";
-        case ContractStatus::Active:     return "Действует";
-        case ContractStatus::Expired:    return "Истёк";
-        case ContractStatus::Terminated: return "Расторгнут";
+        case Draft:      return "Черновик";
+        case Signed:     return "Подписан";
+        case Active:     return "Действует";
+        case Expired:    return "Истёк";
+        case Terminated: return "Расторгнут";
     }
     return "?";
 }
@@ -69,10 +71,10 @@ public:
 
                                                      
     double calculateRoyalty(double revenue) const { return revenue * royaltyPercent_ / 100.0; }
-    bool isExpired(const std::string& today) const { return expiryDate_ < today; }
+    bool isExpired(std::string_view today) const { return expiryDate_ < today; }
 
-    bool operator==(const Contract& other) const { return id_ == other.id_; }
-    std::strong_ordering operator<=>(const Contract& other) const { return id_ <=> other.id_; }
+    friend bool operator==(const Contract& left, const Contract& right) { return left.id_ == right.id_; }
+    friend std::strong_ordering operator<=>(const Contract& left, const Contract& right) { return left.id_ <=> right.id_; }
 
     friend std::ostream& operator<<(std::ostream& os, const Contract& c);
 };

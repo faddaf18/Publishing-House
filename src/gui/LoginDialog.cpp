@@ -15,17 +15,16 @@
 
 LoginDialog::LoginDialog(PublishingHouse& house, std::function<void()> persist, const QString& lastLogin,
                          QWidget* parent)
-    : QDialog(parent), house_(house), persist_(std::move(persist)) {
+    : QDialog(parent), house_(house), persist_(std::move(persist)),
+      loginEdit_(makeQtOwned<QLineEdit>(this, lastLogin)), passwordEdit_(makeQtOwned<QLineEdit>(this)) {
     setWindowTitle("Вход в систему");
 
     auto* title = makeQtOwned<QLabel>(this, "Книжное издательство");
     title->setObjectName("brand");                                           
     title->setAlignment(Qt::AlignCenter);
 
-    loginEdit_ = makeQtOwned<QLineEdit>(this, lastLogin);
     InputRules::loginField(loginEdit_);
     loginEdit_->setPlaceholderText("Например: ivanova или Иванова");
-    passwordEdit_ = makeQtOwned<QLineEdit>(this);
     passwordEdit_->setEchoMode(QLineEdit::Password);
     passwordEdit_->setMaxLength(50);
 

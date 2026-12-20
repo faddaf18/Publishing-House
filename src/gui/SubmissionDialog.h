@@ -17,7 +17,7 @@ class SubmissionDialog : public QDialog {
     QLineEdit* fileEdit_;
 
     void chooseFile();
-    void validate();
+    void validate() const;
 public:
     explicit SubmissionDialog(QWidget* parent = nullptr);
 

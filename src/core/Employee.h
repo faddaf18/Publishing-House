@@ -2,6 +2,7 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <string_view>
 
                                                                 
 class Employee {
@@ -19,11 +20,11 @@ public:
     const std::string& getLogin() const { return login_; }
     const std::string& getFullName() const { return fullName_; }
     const std::string& getPosition() const { return position_; }
-    void setPosition(const std::string& position) { position_ = position; }
+    void setPosition(std::string_view position) { position_.assign(position); }
 
-    bool checkPassword(const std::string& password) const;
+    bool checkPassword(std::string_view password) const;
 
-    bool operator==(const Employee& other) const { return id_ == other.id_; }
+    friend bool operator==(const Employee& left, const Employee& right) { return left.id_ == right.id_; }
 
     friend std::ostream& operator<<(std::ostream& os, const Employee& e);
     friend std::istream& operator>>(std::istream& is, Employee& e);

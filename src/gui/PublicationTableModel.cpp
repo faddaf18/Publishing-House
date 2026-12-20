@@ -43,6 +43,7 @@ QVariant PublicationTableModel::data(const QModelIndex& index, int role) const {
                 return QString("Неизвестно");
             return p.getYear() == 0 ? QVariant(QString("Неизвестно"))
                                     : QVariant(p.productionDays());
+            default: break;
     }
     return {};                                   
 }
@@ -59,6 +60,7 @@ QVariant PublicationTableModel::headerData(int section, Qt::Orientation orientat
         case ColAuthor: return QString("Автор");
         case ColCost: return QString("Себестоимость, BYN");
         case ColDays: return QString("Срок, дн.");
+            default: break;
     }
     return {};
 }

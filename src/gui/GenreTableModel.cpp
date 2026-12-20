@@ -26,6 +26,7 @@ QVariant GenreTableModel::data(const QModelIndex& index, int role) const {
                 if (p->getGenre() == g.getName()) ++n;
             return n;
         }
+            default: break;
     }
     return {};                                   
 }
@@ -36,6 +37,7 @@ QVariant GenreTableModel::headerData(int section, Qt::Orientation orientation, i
         case ColId: return "ID";
         case ColName: return QString("Название жанра");
         case ColUsage: return QString("Изданий");
+            default: break;
     }
     return {};
 }

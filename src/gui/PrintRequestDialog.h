@@ -34,11 +34,11 @@ class PrintRequestDialog : public QDialog {
     QLineEdit* noteEdit_;
     QLabel* summary_;
 
-    void setRowVisible(QWidget* field, bool visible);
+    void setRowVisible(QWidget* field, bool visible) const;
     void updateSummary();
 public:
                                                        
-    PrintRequestDialog(const PublishingHouse& house, QWidget* parent = nullptr,
+    explicit PrintRequestDialog(const PublishingHouse& house, QWidget* parent = nullptr,
                        const PrintRequest* existing = nullptr);
 
     void selectPublication(int publicationId);                                                     

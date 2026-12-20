@@ -13,24 +13,23 @@
 ContractDialog::ContractDialog(const Repository<Author>& authors,
                                const Repository<Publication>& publications, QWidget* parent,
                                const Contract* existing)
-    : QDialog(parent), authors_(authors), publications_(publications) {
+    : QDialog(parent), authors_(authors), publications_(publications),
+      authorBox_(makeQtOwned<QComboBox>(this)), publicationBox_(makeQtOwned<QComboBox>(this)),
+      royaltySpin_(makeQtOwned<QDoubleSpinBox>(this)), signDateEdit_(makeQtOwned<QDateEdit>(this, QDate::currentDate())),
+      expiryDateEdit_(makeQtOwned<QDateEdit>(this, QDate::currentDate().addYears(3))) {
     setWindowTitle(existing ? "Изменение условий договора" : "Новый договор");
 
-    authorBox_ = makeQtOwned<QComboBox>(this);
+
     for (const auto& a : authors_)
         authorBox_->addItem(QString::fromStdString(a->getFullName()), a->getId());
-    publicationBox_ = makeQtOwned<QComboBox>(this);
 
-    royaltySpin_ = makeQtOwned<QDoubleSpinBox>(this);
     royaltySpin_->setRange(0.1, 100.0);
     royaltySpin_->setDecimals(1);
     royaltySpin_->setValue(10.0);
     royaltySpin_->setSuffix(" %");
 
-    signDateEdit_ = makeQtOwned<QDateEdit>(this, QDate::currentDate());
     signDateEdit_->setCalendarPopup(true);
     signDateEdit_->setDisplayFormat("dd.MM.yyyy");
-    expiryDateEdit_ = makeQtOwned<QDateEdit>(this, QDate::currentDate().addYears(3));
     expiryDateEdit_->setCalendarPopup(true);
     expiryDateEdit_->setDisplayFormat("dd.MM.yyyy");
 
@@ -89,7 +88,7 @@ std::string ContractDialog::expiryDate() const {
     return expiryDateEdit_->date().toString(Qt::ISODate).toStdString();
 }
 
-void ContractDialog::validate() {
+void ContractDialog::validate() const {
     if (authorBox_->count() == 0) throw InvalidInputException("автор (сначала добавьте автора)");
     if (publicationBox_->count() == 0)
         throw InvalidInputException("издание (у выбранного автора нет изданий)");

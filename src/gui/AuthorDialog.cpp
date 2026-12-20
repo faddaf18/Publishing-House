@@ -10,13 +10,11 @@
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 
-AuthorDialog::AuthorDialog(QWidget* parent, const Author* existing) : QDialog(parent) {
+AuthorDialog::AuthorDialog(QWidget* parent, const Author* existing)
+    : QDialog(parent), lastNameEdit_(makeQtOwned<QLineEdit>(this)),
+      firstNameEdit_(makeQtOwned<QLineEdit>(this)), middleNameEdit_(makeQtOwned<QLineEdit>(this)),
+      emailEdit_(makeQtOwned<QLineEdit>(this)), phoneEdit_(makeQtOwned<QLineEdit>(this)) {
     setWindowTitle(existing ? "Изменение автора" : "Новый автор");
-    lastNameEdit_ = makeQtOwned<QLineEdit>(this);
-    firstNameEdit_ = makeQtOwned<QLineEdit>(this);
-    middleNameEdit_ = makeQtOwned<QLineEdit>(this);
-    emailEdit_ = makeQtOwned<QLineEdit>(this);
-    phoneEdit_ = makeQtOwned<QLineEdit>(this);
 
     InputRules::nameField(lastNameEdit_);
     InputRules::nameField(firstNameEdit_);
@@ -69,22 +67,22 @@ Author AuthorDialog::getAuthor() const {
                   phoneEdit_->text().trimmed().toStdString());
 }
 
-void AuthorDialog::validate() {
-    const char* hint = " (только буквы, пробел, дефис)";
+void AuthorDialog::validate() const {
+    const char* const hint = " (только буквы, пробел, дефис)";
     if (!util::isValidName(lastNameEdit_->text().trimmed().toStdString()))
         throw InvalidInputException(std::string("Фамилия") + hint);
     if (!util::isValidName(firstNameEdit_->text().trimmed().toStdString()))
         throw InvalidInputException(std::string("Имя") + hint);
-    const std::string middle = middleNameEdit_->text().trimmed().toStdString();
-    if (!middle.empty() && !util::isValidName(middle))
+    if (const std::string middle = middleNameEdit_->text().trimmed().toStdString();
+        !middle.empty() && !util::isValidName(middle))
         throw InvalidInputException(std::string("Отчество") + hint);
 
-    const QString email = emailEdit_->text().trimmed();
-    if (!email.isEmpty() && !InputRules::isValidEmail(email))
+    if (const QString email = emailEdit_->text().trimmed();
+        !email.isEmpty() && !InputRules::isValidEmail(email))
         throw InvalidInputException("Email (пример: name@example.by)");
 
-    const QString phone = phoneEdit_->text().trimmed();
-    if (!phone.isEmpty() && !InputRules::isValidPhone(phone))
+    if (const QString phone = phoneEdit_->text().trimmed();
+        !phone.isEmpty() && !InputRules::isValidPhone(phone))
         throw InvalidInputException("Телефон (белорусский номер, например +375 29 123-45-67)");
 }
 

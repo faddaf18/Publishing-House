@@ -1,4 +1,6 @@
 #include <utility>
+#include "QtOwnership.h"
+#include <memory>
 #include "PrintRequestDialog.h"
 #include <QComboBox>
 #include <QDate>
@@ -20,63 +22,64 @@
 
 PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* parent,
                                        const PrintRequest* existing)
-    : QDialog(parent), house_(house), editMode_(existing != nullptr) {
+    : QDialog(parent), house_(house), editMode_(existing != nullptr),
+      publicationBox_(makeQtOwned<QComboBox>(this)) {
     setWindowTitle(existing ? "Изменение заявки на печать" : "Новая заявка на печать");
 
-    publicationBox_ = new QComboBox;
     for (const auto& p : house_.publications()) {                                          
         if (auto book = std::dynamic_pointer_cast<PrintBook>(p))
             publicationBox_->addItem(QString("%1 (%2 стр.)").arg(QString::fromStdString(book->getTitle())).arg(book->getPageCount()),
                                      book->getId());
     }
-    shopBox_ = new QComboBox;
+    shopBox_ = makeQtOwned<QComboBox>(this);
     for (const auto& s : house_.printShops())
         shopBox_->addItem(QString::fromStdString(s->getName() + ", " + s->getCity()), s->getId());
 
-    copiesSpin_ = new QSpinBox;
+    copiesSpin_ = makeQtOwned<QSpinBox>(this);
     copiesSpin_->setRange(1, 1000000);
     copiesSpin_->setSingleStep(100);
     copiesSpin_->setSuffix(" экз.");
-    bindingBox_ = new QComboBox;
+    bindingBox_ = makeQtOwned<QComboBox>(this);
     for (BindingType b : {BindingType::Perfect, BindingType::Hardcover, BindingType::Sewn, BindingType::Spiral})
         bindingBox_->addItem(QString::fromUtf8(toString(b)), static_cast<int>(b));
-    priorityBox_ = new QComboBox;
+    priorityBox_ = makeQtOwned<QComboBox>(this);
     priorityBox_->addItem(QString::fromUtf8(toString(PrintPriority::Normal)), static_cast<int>(PrintPriority::Normal));
     priorityBox_->addItem(QString::fromUtf8(toString(PrintPriority::Urgent)) + " (+20 % к стоимости, срок короче)",
                           static_cast<int>(PrintPriority::Urgent));
 
                                                          
-    statusBox_ = new QComboBox;
+    statusBox_ = makeQtOwned<QComboBox>(this);
     for (int s = 0; s <= 6; ++s)
         statusBox_->addItem(QString::fromUtf8(toString(static_cast<PrintStatus>(s))), s);
-    printedSpin_ = new QDoubleSpinBox;                                                                        
+    printedSpin_ = makeQtOwned<QDoubleSpinBox>(this);                                                                        
     printedSpin_->setDecimals(0);
     printedSpin_->setRange(0.0, 10000000000.0);
     printedSpin_->setGroupSeparatorShown(true);
     printedSpin_->setSuffix(" стр.");
-    createdEdit_ = new QDateEdit(QDate::currentDate());
+    createdEdit_ = makeQtOwned<QDateEdit>(this, QDate::currentDate());
     createdEdit_->setCalendarPopup(true);
     createdEdit_->setDisplayFormat("dd.MM.yyyy");
-    plannedEdit_ = new QDateEdit(QDate::currentDate().addDays(14));
+    plannedEdit_ = makeQtOwned<QDateEdit>(this, QDate::currentDate().addDays(14));
     plannedEdit_->setCalendarPopup(true);
     plannedEdit_->setDisplayFormat("dd.MM.yyyy");
-    creatorBox_ = new QComboBox;
+    creatorBox_ = makeQtOwned<QComboBox>(this);
     creatorBox_->addItem("не указан", 0);
     for (const auto& e : house_.employees())
         creatorBox_->addItem(QString::fromStdString(e->getFullName()), e->getId());
 
-    extraSpin_ = new QDoubleSpinBox;
+    extraSpin_ = makeQtOwned<QDoubleSpinBox>(this);
     extraSpin_->setRange(0.0, 1000000.0);
     extraSpin_->setDecimals(2);
     extraSpin_->setSuffix(" BYN");
-    noteEdit_ = new QLineEdit;
+    noteEdit_ = makeQtOwned<QLineEdit>(this);
     InputRules::titleField(noteEdit_);
     noteEdit_->setPlaceholderText("Необязательно: например, «допечатка», «к ярмарке»");
-    summary_ = new QLabel;
+    summary_ = makeQtOwned<QLabel>(this);
     summary_->setWordWrap(true);
     summary_->setStyleSheet("padding: 8px; border: 1px solid #D9CBB3; background-color: #FBF7EE;");
 
-    form_ = new QFormLayout;
+    auto formOwner = std::make_unique<QFormLayout>();
+    form_ = formOwner.get();
     form_->addRow("Издание:", publicationBox_);
     form_->addRow("Типография (место печати):", shopBox_);
     form_->addRow("Тираж:", copiesSpin_);
@@ -92,14 +95,15 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
     for (QWidget* w : std::initializer_list<QWidget*>{statusBox_, printedSpin_, createdEdit_, plannedEdit_, creatorBox_})
         setRowVisible(w, editMode_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &PrintRequestDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addLayout(form_);
+    formOwner.release();
     layout->addWidget(summary_);
     if (editMode_) {
-        auto* hint = new QLabel("Изменить можно любое поле. Статус и число напечатанных страниц должны соответствовать "
+        auto* hint = makeQtOwned<QLabel>(this, "Изменить можно любое поле. Статус и число напечатанных страниц должны соответствовать "
                                 "друг другу (например, «Переплёт» возможен только когда напечатан весь тираж). "
                                 "Изменение записывается в историю заявки и его можно отменить.");
         hint->setWordWrap(true);
@@ -116,7 +120,7 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
                 copiesSpin_->setValue(book->getPrintRun());
         updateSummary();
     });
-    for (QComboBox* box : {shopBox_, bindingBox_, priorityBox_})
+    for (const QComboBox* box : {shopBox_, bindingBox_, priorityBox_})
         connect(box, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) { updateSummary(); });
     connect(copiesSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int) { updateSummary(); });
     connect(extraSpin_, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) { updateSummary(); });
@@ -141,7 +145,7 @@ PrintRequestDialog::PrintRequestDialog(const PublishingHouse& house, QWidget* pa
     updateSummary();
 }
 
-void PrintRequestDialog::setRowVisible(QWidget* field, bool visible) {
+void PrintRequestDialog::setRowVisible(QWidget* field, bool visible) const {
     field->setVisible(visible);
     if (QWidget* label = form_->labelForField(field)) label->setVisible(visible);
 }
@@ -167,7 +171,7 @@ PrintRequestData PrintRequestDialog::data() const {
     d.binding = binding();
     d.priority = priority();
     d.status = static_cast<PrintStatus>(statusBox_->currentData().toInt());
-    d.printedPages = static_cast<long long>(std::llround(printedSpin_->value()));
+    d.printedPages = std::llround(printedSpin_->value());
     d.extraCosts = extraCosts();
     d.createdDate = createdEdit_->date().toString(Qt::ISODate).toStdString();
     d.plannedDate = plannedEdit_->date().toString(Qt::ISODate).toStdString();
@@ -190,7 +194,7 @@ void PrintRequestDialog::updateSummary() {
         const int days = calcPrintDays(copies(), binding(), priority());
         summary_->setText(QString("<b>Предварительный расчёт.</b> Всего страниц тиража: %1. Смета: <b>%2 BYN</b>. "
                                   "Срок печати: %3 дн. (до %4).")
-                              .arg(static_cast<long long>(copies()) * book->getPageCount())
+                              .arg(copies() * book->getPageCount())
                               .arg(QString::number(estimate, 'f', 2))
                               .arg(days)
                               .arg(QString::fromStdString(util::isoToRu(util::addDays(util::todayIso(), days)))));

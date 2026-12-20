@@ -1,5 +1,7 @@
 #include "SubmissionDialog.h"
 
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -14,17 +16,17 @@
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 
-SubmissionDialog::SubmissionDialog(QWidget* parent) : QDialog(parent) {
+SubmissionDialog::SubmissionDialog(QWidget* parent)
+    : QDialog(parent),
+      lastNameEdit_(makeQtOwned<QLineEdit>(this)),
+      firstNameEdit_(makeQtOwned<QLineEdit>(this)),
+      middleNameEdit_(makeQtOwned<QLineEdit>(this)),
+      emailEdit_(makeQtOwned<QLineEdit>(this)),
+      phoneEdit_(makeQtOwned<QLineEdit>(this)),
+      titleEdit_(makeQtOwned<QLineEdit>(this)),
+      genreEdit_(makeQtOwned<QLineEdit>(this)),
+      fileEdit_(makeQtOwned<QLineEdit>(this)) {
     setWindowTitle("Предложить произведение на редактуру");
-
-    lastNameEdit_ = new QLineEdit;
-    firstNameEdit_ = new QLineEdit;
-    middleNameEdit_ = new QLineEdit;
-    emailEdit_ = new QLineEdit;
-    phoneEdit_ = new QLineEdit;
-    titleEdit_ = new QLineEdit;
-    genreEdit_ = new QLineEdit;
-    fileEdit_ = new QLineEdit;
     fileEdit_->setReadOnly(true);
 
     InputRules::nameField(lastNameEdit_, 60);
@@ -49,15 +51,16 @@ SubmissionDialog::SubmissionDialog(QWidget* parent) : QDialog(parent) {
         if (!normalized.empty()) phoneEdit_->setText(QString::fromStdString(normalized));
     });
 
-    auto* fileRow = new QWidget;
-    auto* fileLayout = new QHBoxLayout(fileRow);
+    auto* fileRow = makeQtOwned<QWidget>(this);
+    auto* fileLayout = makeQtOwned<QHBoxLayout>(fileRow);
     fileLayout->setContentsMargins(0, 0, 0, 0);
-    auto* browseButton = new QPushButton("Выбрать DOCX…");
+    auto* browseButton = makeQtOwned<QPushButton>(this, "Выбрать DOCX…");
     fileLayout->addWidget(fileEdit_, 1);
     fileLayout->addWidget(browseButton);
     connect(browseButton, &QPushButton::clicked, this, &SubmissionDialog::chooseFile);
 
-    auto* form = new QFormLayout;
+    auto formOwner = std::make_unique<QFormLayout>();
+    auto* form = formOwner.get();
     form->addRow("Фамилия:", lastNameEdit_);
     form->addRow("Имя:", firstNameEdit_);
     form->addRow("Отчество:", middleNameEdit_);
@@ -67,13 +70,14 @@ SubmissionDialog::SubmissionDialog(QWidget* parent) : QDialog(parent) {
     form->addRow("Жанр (введите свой):", genreEdit_);
     form->addRow("Документ:", fileRow);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText("Отправить");
     connect(buttons, &QDialogButtonBox::accepted, this, &SubmissionDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addLayout(form);
+    formOwner.release();
     layout->addWidget(buttons);
     setMinimumWidth(520);
 }
@@ -93,8 +97,8 @@ QString SubmissionDialog::title() const { return titleEdit_->text().trimmed(); }
 QString SubmissionDialog::genre() const { return genreEdit_->text().trimmed(); }
 QString SubmissionDialog::filePath() const { return fileEdit_->text().trimmed(); }
 
-void SubmissionDialog::validate() {
-    const char* nameHint = " (только буквы, пробел, дефис)";
+void SubmissionDialog::validate() const {
+    const char* const nameHint = " (только буквы, пробел, дефис)";
     if (!util::isValidName(lastName().toStdString()))
         throw InvalidInputException(std::string("Фамилия") + nameHint);
     if (!util::isValidName(firstName().toStdString()))

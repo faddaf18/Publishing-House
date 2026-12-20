@@ -29,6 +29,7 @@ QVariant PrintShopTableModel::data(const QModelIndex& index, int role) const {
             for (const auto& r : requests_) if (r->getShopId() == s.getId()) ++n;
             return n;
         }
+            default: break;
     }
     return {};                                   
 }
@@ -43,6 +44,7 @@ QVariant PrintShopTableModel::headerData(int section, Qt::Orientation orientatio
         case ColPrice: return QString("Цена за стр., BYN");
         case ColSetup: return QString("Приладка, BYN");
         case ColUsage: return QString("Заявок");
+            default: break;
     }
     return {};
 }

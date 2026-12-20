@@ -4,6 +4,7 @@
 #include <QPoint>
 #include <QWidget>
 #include <string>
+#include <string_view>
 
 class SignatureCanvas : public QWidget {
     Q_OBJECT
@@ -18,7 +19,7 @@ public:
     void setReadOnly(bool readOnly);
     void clear();
     bool hasInk() const { return hasInk_; }
-    void loadPng(const std::string& png);                                      
+    void loadPng(std::string_view png);                                      
     std::string toPng() const;                                                                 
 
 protected:

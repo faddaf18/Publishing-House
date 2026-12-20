@@ -6,7 +6,9 @@
                                            
 class PrintShop {
     int id_ = 0;
-    std::string name_, city_, address_;
+    std::string name_;
+    std::string city_;
+    std::string address_;
     double pricePerPage_ = 0;                                       
     double setupFee_ = 0;                                             
 public:
@@ -23,7 +25,7 @@ public:
     double getPricePerPage() const { return pricePerPage_; }
     double getSetupFee() const { return setupFee_; }
 
-    bool operator==(const PrintShop& other) const { return id_ == other.id_; }
+    friend bool operator==(const PrintShop& left, const PrintShop& right) { return left.id_ == right.id_; }
 
     friend std::ostream& operator<<(std::ostream& os, const PrintShop& s);
     friend std::istream& operator>>(std::istream& is, PrintShop& s);

@@ -31,7 +31,7 @@ public:
     }
     void setCover(std::string png) { cover_ = std::move(png); }
 
-    bool operator==(const CatalogItem& other) const { return publicationId_ == other.publicationId_; }
+    friend bool operator==(const CatalogItem& left, const CatalogItem& right) { return left.publicationId_ == right.publicationId_; }
 
     friend std::ostream& operator<<(std::ostream& os, const CatalogItem& c);
     friend std::istream& operator>>(std::istream& is, CatalogItem& c);

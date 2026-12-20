@@ -3,6 +3,17 @@
 
 enum class CoverType { Soft, Hard };
 
+struct PrintBookData {
+    int id = 0;
+    std::string title;
+    std::string genre;
+    int year = 0;
+    int authorId = 0;
+    int pageCount = 0;
+    CoverType coverType = CoverType::Soft;
+    int printRun = 0;
+};
+
 inline const char* toString(CoverType c) {
     return c == CoverType::Hard ? "Твёрдая" : "Мягкая";
 }
@@ -15,8 +26,7 @@ protected:
     void write(std::ostream& os) const override;
     void read(std::istream& is) override;
 public:
-    PrintBook(int id, std::string title, std::string genre, int year, int authorId,
-              int pageCount, CoverType coverType, int printRun);
+    explicit PrintBook(PrintBookData data);
 
     int getPageCount() const { return pageCount_; }
     CoverType getCoverType() const { return coverType_; }

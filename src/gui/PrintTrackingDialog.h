@@ -28,7 +28,7 @@ class PrintTrackingDialog : public QDialog {
     void changeExtra();
     void undoLastAction();
 public:
-    PrintTrackingDialog(PublishingHouse& house, int requestId, int employeeId, bool canEdit,
+    explicit PrintTrackingDialog(PublishingHouse& house, int requestId, int employeeId, bool canEdit,
                         QWidget* parent = nullptr);
 
 signals:

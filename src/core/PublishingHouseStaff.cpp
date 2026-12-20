@@ -4,6 +4,7 @@
 #include <array>
 #include <sstream>
 #include <utility>
+#include <format>
 #include "EBook.h"
 #include "Exceptions.h"
 #include "PrintBook.h"
@@ -12,7 +13,7 @@
 
                                            
 
-void PublishingHouse::updateAuthor(int id, const Author& data) {
+void PublishingHousePeople::updateAuthor(int id, const Author& data) const {
     auto author = authors_.findById(id);
     Author updated = *author;                                                               
     updated.setName(data.getLastName(), data.getFirstName(), data.getMiddleName());
@@ -20,19 +21,20 @@ void PublishingHouse::updateAuthor(int id, const Author& data) {
     *author = updated;
 }
 
-std::pair<int, int> PublishingHouse::authorDependencies(int authorId) const {
+std::pair<int, int> PublishingHousePeople::authorDependencies(int authorId) const {
     authors_.findById(authorId);
-    int pubs = 0, contracts = 0;
+    int pubs = 0;
+    int contracts = 0;
     for (const auto& p : publications_) if (p->getAuthorId() == authorId) ++pubs;
     for (const auto& c : contracts_) if (c->getAuthor()->getId() == authorId) ++contracts;
     return {pubs, contracts};
 }
 
-void PublishingHouse::removeAuthor(int id) {
+void PublishingHousePeople::removeAuthor(int id) {
     authors_.findById(id);
     std::vector<int> pubIds;
     for (const auto& p : publications_) if (p->getAuthorId() == id) pubIds.push_back(p->getId());
-    for (int pid : pubIds) removePublication(pid);                                                   
+    for (int pid : pubIds) removePublicationRecords(pid);                                                   
     authors_.removeById(id);
 }
 
@@ -42,50 +44,89 @@ namespace {
 const std::array<const char*, 9> kDefaultGenres{"Роман", "Проза", "Детектив", "Фантастика", "Поэзия",
                                                    "Детская литература", "Научно-популярная", "История",
                                                    "Учебник"};
+
+void validateEmployeeNameFields(std::string_view lastName, std::string_view firstName,
+                                std::string_view middleName) {
+    if (!util::isValidName(std::string(lastName))) throw InvalidInputException("Фамилия");
+    if (!util::isValidName(std::string(firstName))) throw InvalidInputException("Имя");
+    if (!middleName.empty() && !util::isValidName(std::string(middleName))) {
+        throw InvalidInputException("Отчество");
+    }
 }
 
-bool PublishingHouse::genreExists(const std::string& name) const {
+void validateEmployeePosition(std::string_view position) {
+    if (std::find(PublishingHousePeople::positions().begin(), PublishingHousePeople::positions().end(), std::string(position)) == PublishingHousePeople::positions().end()) {
+        throw InvalidInputException("должность (значение не поддерживается)");
+    }
+}
+
+void validateEmployeeLogin(std::string_view login, bool loginAlreadyUsed) {
+    if (!util::isValidLogin(std::string(login)) || login.size() < 3) {
+        throw InvalidInputException("логин (3–30 символов: буквы любого алфавита, цифры, точка, дефис, подчёркивание)");
+    }
+    if (loginAlreadyUsed) {
+        throw PublishingException(std::format("Логин «{}» уже занят", login));
+    }
+}
+
+void validateEmployeePassword(std::string_view login, std::string_view password) {
+    const bool hasLetter = std::any_of(password.begin(), password.end(), [](char value) {
+        return (value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z');
+    });
+    const bool hasDigit = std::any_of(password.begin(), password.end(), [](char value) {
+        return value >= '0' && value <= '9';
+    });
+    if (password.size() < 6 || password.size() > 50 || !hasLetter || !hasDigit) {
+        throw InvalidInputException("пароль (не короче 6 символов, должны быть буквы и цифры)");
+    }
+    if (util::toLowerUtf8(password) == util::toLowerUtf8(login)) {
+        throw InvalidInputException("пароль (не должен совпадать с логином)");
+    }
+}
+}
+
+bool PublishingHousePeople::genreExists(std::string_view name) const {
     const std::string low = util::toLowerUtf8(name);
     for (const auto& g : genres_)
         if (util::toLowerUtf8(g->getName()) == low) return true;
     return false;
 }
 
-int PublishingHouse::genreUsage(const std::string& genre) const {
+int PublishingHousePeople::genreUsage(std::string_view genre) const {
     int n = 0;
     for (const auto& p : publications_) if (p->getGenre() == genre) ++n;
     return n;
 }
 
-void PublishingHouse::addGenre(const std::string& name) {
+void PublishingHousePeople::addGenre(const std::string& name) {
     if (!util::isValidName(name)) throw InvalidInputException("название жанра (только буквы, пробел, дефис)");
-    if (genreExists(name)) throw PublishingException("Жанр «" + name + "» уже есть в справочнике");
+    if (genreExists(name)) throw PublishingException(std::format("Жанр «{}» уже есть в справочнике", name));
     genres_.add(std::make_shared<Genre>(genres_.nextId(), name));
 }
 
-void PublishingHouse::renameGenre(int id, const std::string& newName) {
+void PublishingHousePeople::renameGenre(int id, const std::string& newName) const {
     auto genre = genres_.findById(id);
     if (!util::isValidName(newName)) throw InvalidInputException("название жанра (только буквы, пробел, дефис)");
     const std::string oldName = genre->getName();
     if (util::toLowerUtf8(oldName) != util::toLowerUtf8(newName) && genreExists(newName))
-        throw PublishingException("Жанр «" + newName + "» уже есть в справочнике");
+        throw PublishingException(std::format("Жанр «{}» уже есть в справочнике", newName));
     genre->setName(newName);
     for (const auto& p : publications_)                                                 
         if (p->getGenre() == oldName) p->setGenre(newName);
 }
 
-void PublishingHouse::removeGenre(int id) {
+void PublishingHousePeople::removeGenre(int id) {
     auto genre = genres_.findById(id);
-    const int used = genreUsage(genre->getName());
-    if (used > 0)
-        throw PublishingException("Жанр «" + genre->getName() + "» используется в изданиях (" +
-                                  std::to_string(used) + "), удалить его нельзя");
+    if (const int used = genreUsage(genre->getName()); used > 0) {
+        throw PublishingException(std::format("Жанр «{}» используется в изданиях ({}), удалить его нельзя",
+                                                genre->getName(), used));
+    }
     genres_.removeById(id);
 }
 
                                                
 
-EmployeePtr PublishingHouse::authenticate(const std::string& login, const std::string& password) const {
+EmployeePtr PublishingHousePeople::authenticate(const std::string& login, const std::string& password) const {
     const std::string low = util::toLowerUtf8(login);
     for (const auto& e : employees_)
         if (util::toLowerUtf8(e->getLogin()) == low && e->checkPassword(password)) {
@@ -94,57 +135,42 @@ EmployeePtr PublishingHouse::authenticate(const std::string& login, const std::s
     throw PublishingException("Неверный логин или пароль");
 }
 
-std::vector<ContractPtr> PublishingHouse::contractsOfEmployee(int employeeId) const {
+std::vector<ContractPtr> PublishingHousePeople::contractsOfEmployee(int employeeId) const {
     return contracts_.findIf([employeeId](const Contract& c) { return c.getEmployeeId() == employeeId; });
 }
 
-int PublishingHouse::employeeIdByLogin(const std::string& login) const {
+int PublishingHousePeople::employeeIdByLogin(const std::string& login) const {
     const std::string low = util::toLowerUtf8(login);
     for (const auto& e : employees_)
         if (util::toLowerUtf8(e->getLogin()) == low) return e->getId();
     return 0;
 }
 
-std::string PublishingHouse::employeeName(int employeeId) const {
-    if (employeeId != 0) {
-        try { return employees_.findById(employeeId)->getFullName(); }
-        catch (const ObjectNotFoundException&) {}
+std::string PublishingHousePeople::employeeName(int employeeId) const {
+    if (employeeId != 0 && employees_.containsId(employeeId)) {
+        return employees_.findById(employeeId)->getFullName();
     }
     return "не указан";
 }
 
-const std::vector<std::string>& PublishingHouse::positions() {
+const std::vector<std::string>& PublishingHousePeople::positions() {
     static const std::vector<std::string> list = {
         "Редактор", "Дизайнер",
         "Менеджер по договорам", "Специалист по печати", "Главный администратор", "Гость", "Ожидает назначения"};
     return list;
 }
 
-EmployeePtr PublishingHouse::registerEmployee(const std::string& lastName, const std::string& firstName,
+EmployeePtr PublishingHousePeople::registerEmployee(const std::string& lastName, const std::string& firstName,
                                               const std::string& middleName, const std::string& position,
                                               const std::string& login, const std::string& password) {
-    if (!util::isValidName(lastName)) throw InvalidInputException("Фамилия");
-    if (!util::isValidName(firstName)) throw InvalidInputException("Имя");
-    if (!middleName.empty() && !util::isValidName(middleName)) throw InvalidInputException("Отчество");
-    const auto& availablePositions = positions();
-    if (std::find(availablePositions.begin(), availablePositions.end(), position) == availablePositions.end())
-        throw InvalidInputException("должность (значение не поддерживается)");
+    validateEmployeeNameFields(lastName, firstName, middleName);
+    validateEmployeePosition(position);
+    validateEmployeeLogin(login, employeeIdByLogin(login) != 0);
+    validateEmployeePassword(login, password);
     const std::string assignedPosition = "Гость";
-    if (!util::isValidLogin(login) || login.size() < 3)
-        throw InvalidInputException("логин (3–30 символов: буквы любого алфавита, цифры, точка, дефис, подчёркивание)");
-    if (employeeIdByLogin(login) != 0) throw PublishingException("Логин «" + login + "» уже занят");
-    bool hasLetter = false, hasDigit = false;
-    for (char c : password) {
-        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) hasLetter = true;
-        if (c >= '0' && c <= '9') hasDigit = true;
-    }
-    if (password.size() < 6 || password.size() > 50 || !hasLetter || !hasDigit)
-        throw InvalidInputException("пароль (не короче 6 символов, должны быть буквы и цифры)");
-    if (util::toLowerUtf8(password) == util::toLowerUtf8(login))
-        throw InvalidInputException("пароль (не должен совпадать с логином)");
 
-    std::string full = lastName + " " + firstName;
-    if (!middleName.empty()) full += " " + middleName;
+    std::string full = std::format("{} {}", lastName, firstName);
+    if (!middleName.empty()) full = std::format("{} {}", full, middleName);
     auto employee = std::make_shared<Employee>(employees_.nextId(), login, full, assignedPosition,
                                                util::hashPassword(login, password));
     employees_.add(employee);
@@ -152,15 +178,16 @@ EmployeePtr PublishingHouse::registerEmployee(const std::string& lastName, const
 }
 
 
-void PublishingHouse::assignEmployeePosition(int employeeId, const std::string& position) {
+void PublishingHousePeople::assignEmployeePosition(int employeeId, const std::string& position) const {
     auto employee = employees_.findById(employeeId);
-    const auto& list = positions();
-    if (std::find(list.begin(), list.end(), position) == list.end() || position == "Ожидает назначения")
+    if (const auto& list = positions();
+        std::find(list.begin(), list.end(), position) == list.end() || position == "Ожидает назначения") {
         throw InvalidInputException("должность (выберите действующую роль)");
+    }
     employee->setPosition(position);
 }
 
-void PublishingHouse::ensureReferenceData() {
+void PublishingHousePeople::ensureReferenceData() {
     struct Def { const char* login; const char* name; const char* position; const char* password; };
     static const std::array<Def, 3> defaults{{
         {"ivanova", "Иванова Мария Сергеевна", "Гость", "1111"},
@@ -210,15 +237,56 @@ bool isPng(const std::string& s) {
 }
 }
 
-void PublishingHouse::setContractSignatures(int contractId, std::string authorPng,
-                                            std::string employeePng) {
+void PublishingHouseEditorial::setContractSignatures(int contractId, std::string authorPng,
+                                            std::string employeePng) const {
     auto contract = contracts_.findById(contractId);
     if ((!authorPng.empty() && !isPng(authorPng)) || (!employeePng.empty() && !isPng(employeePng)))
         throw InvalidInputException("подпись (ожидается изображение PNG)");
     contract->setSignatures(std::move(authorPng), std::move(employeePng));
 }
 
-std::string PublishingHouse::buildContractReport(int contractId, const std::string& today,
+
+namespace {
+std::string contractTermDescription(long daysLeft) {
+    if (daysLeft >= 0) {
+        return std::format("до окончания срока осталось {} дн.", daysLeft);
+    }
+    return std::format("срок истёк {} дн. назад", -daysLeft);
+}
+
+void appendPublicationReport(std::ostream& output, const Publication& publication) {
+    if (const auto* printBook = dynamic_cast<const PrintBook*>(&publication)) {
+        output << "Тип издания:           печатная книга\n";
+        output << "Объём:                 " << printBook->getPageCount() << " стр.\n";
+        output << "Обложка:               " << toString(printBook->getCoverType()) << "\n";
+        output << "Тираж:                 " << printBook->getPrintRun() << " экз.\n";
+        return;
+    }
+    if (const auto* eBook = dynamic_cast<const EBook*>(&publication)) {
+        output << "Тип издания:           электронная книга\n";
+        output << "Формат файла:          " << toString(eBook->getFormat()) << "\n";
+        output << "Размер файла:          " << util::formatMoney(eBook->getFileSizeMb()) << " МБ\n";
+    }
+}
+
+void appendContractConclusion(std::ostream& output, bool authorSigned,
+                              bool employeeSigned, ContractStatus status, long daysLeft) {
+    if (authorSigned && employeeSigned) {
+        output << "Договор подписан обеими сторонами.\n";
+    } else if (!authorSigned && !employeeSigned) {
+        output << "Договор ещё не подписан ни одной из сторон.\n";
+    } else {
+        output << "Ожидается подпись: " << (authorSigned ? "издательства" : "автора") << ".\n";
+    }
+    if (status == ContractStatus::Expired || daysLeft < 0) {
+        output << "Внимание: срок действия договора закончился.\n";
+    } else if (daysLeft <= 90) {
+        output << "Внимание: срок действия договора скоро закончится.\n";
+    }
+}
+}
+
+std::string PublishingHouseReports::buildContractReport(int contractId, const std::string& today,
                                                  const std::string& preparedBy) const {
     auto c = contracts_.findById(contractId);
     const Author& a = *c->getAuthor();
@@ -227,11 +295,9 @@ std::string PublishingHouse::buildContractReport(int contractId, const std::stri
     const std::string thin(64, '-');
 
     std::string who = "не указан";
-    if (c->getEmployeeId() != 0) {
-        try {
-            auto e = employees_.findById(c->getEmployeeId());
-            who = e->getFullName() + " (" + e->getPosition() + ")";
-        } catch (const ObjectNotFoundException&) {}
+    if (c->getEmployeeId() != 0 && employees_.containsId(c->getEmployeeId())) {
+        const auto employee = employees_.findById(c->getEmployeeId());
+        who = std::format("{} ({})", employee->getFullName(), employee->getPosition());
     }
     const auto authorPubs = std::count_if(publications_.begin(), publications_.end(),
                                           [&a](const PublicationPtr& publication) {
@@ -244,8 +310,7 @@ std::string PublishingHouse::buildContractReport(int contractId, const std::stri
 
     const long left = util::daysBetween(today, c->getExpiryDate());
     const long total = util::daysBetween(c->getSignDate(), c->getExpiryDate());
-    std::string termState = left >= 0 ? "до окончания срока осталось " + std::to_string(left) + " дн."
-                                      : "срок истёк " + std::to_string(-left) + " дн. назад";
+    const std::string termState = contractTermDescription(left);
 
     std::ostringstream os;
     os << bar << "\n";
@@ -274,16 +339,7 @@ std::string PublishingHouse::buildContractReport(int contractId, const std::stri
     os << "Название:              " << p.getTitle() << "\n";
     os << "Жанр:                  " << p.getGenre() << "\n";
     os << "Год издания:           " << p.getYear() << "\n";
-    if (auto pb = dynamic_cast<const PrintBook*>(&p)) {
-        os << "Тип издания:           печатная книга\n";
-        os << "Объём:                 " << pb->getPageCount() << " стр.\n";
-        os << "Обложка:               " << toString(pb->getCoverType()) << "\n";
-        os << "Тираж:                 " << pb->getPrintRun() << " экз.\n";
-    } else if (auto eb = dynamic_cast<const EBook*>(&p)) {
-        os << "Тип издания:           электронная книга\n";
-        os << "Формат файла:          " << toString(eb->getFormat()) << "\n";
-        os << "Размер файла:          " << util::formatMoney(eb->getFileSizeMb()) << " МБ\n";
-    }
+    appendPublicationReport(os, p);
     os << "Себестоимость:         " << util::formatMoney(p.calculateCost()) << " BYN\n";
     os << "Срок производства:     " << p.productionDays() << " дн.\n\n";
 
@@ -299,16 +355,8 @@ std::string PublishingHouse::buildContractReport(int contractId, const std::stri
     os << "Подпись издательства:  " << (c->hasEmployeeSignature() ? "поставлена" : "отсутствует") << "\n\n";
 
     os << "6. ЗАКЛЮЧЕНИЕ\n" << thin << "\n";
-    if (c->hasAuthorSignature() && c->hasEmployeeSignature())
-        os << "Договор подписан обеими сторонами.\n";
-    else if (!c->hasAuthorSignature() && !c->hasEmployeeSignature())
-        os << "Договор ещё не подписан ни одной из сторон.\n";
-    else
-        os << "Ожидается подпись: " << (c->hasAuthorSignature() ? "издательства" : "автора") << ".\n";
-    if (c->getStatus() == ContractStatus::Expired || left < 0)
-        os << "Внимание: срок действия договора закончился.\n";
-    else if (left <= 90)
-        os << "Внимание: срок действия договора скоро закончится.\n";
+    appendContractConclusion(os, c->hasAuthorSignature(), c->hasEmployeeSignature(),
+                             c->getStatus(), left);
     os << bar << "\n";
     return os.str();
 }

@@ -2,6 +2,7 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "PrintShop.h"
 
@@ -13,35 +14,38 @@ enum class PrintStatus { New, Approved, Printing, Binding, Ready, Delivered, Can
 enum class PrintPriority { Normal, Urgent };
 
 inline const char* toString(BindingType b) {
+    using enum BindingType;
     switch (b) {
-        case BindingType::Perfect:   return "Мягкий (клеевое скрепление)";
-        case BindingType::Hardcover: return "Твёрдый (7БЦ)";
-        case BindingType::Sewn:      return "Нитяное шитьё";
-        case BindingType::Spiral:    return "Пружина";
+        case Perfect:   return "Мягкий (клеевое скрепление)";
+        case Hardcover: return "Твёрдый (7БЦ)";
+        case Sewn:      return "Нитяное шитьё";
+        case Spiral:    return "Пружина";
     }
     return "?";
 }
 
                                              
 inline double bindingPricePerCopy(BindingType b) {
+    using enum BindingType;
     switch (b) {
-        case BindingType::Perfect:   return 0.80;
-        case BindingType::Hardcover: return 3.50;
-        case BindingType::Sewn:      return 2.00;
-        case BindingType::Spiral:    return 1.20;
+        case Perfect:   return 0.80;
+        case Hardcover: return 3.50;
+        case Sewn:      return 2.00;
+        case Spiral:    return 1.20;
     }
     return 0;
 }
 
 inline const char* toString(PrintStatus s) {
+    using enum PrintStatus;
     switch (s) {
-        case PrintStatus::New:       return "Заявка создана";
-        case PrintStatus::Approved:  return "Согласована";
-        case PrintStatus::Printing:  return "Печатается";
-        case PrintStatus::Binding:   return "Переплёт";
-        case PrintStatus::Ready:     return "Готова к выдаче";
-        case PrintStatus::Delivered: return "Выдана";
-        case PrintStatus::Cancelled: return "Отменена";
+        case New:       return "Заявка создана";
+        case Approved:  return "Согласована";
+        case Printing:  return "Печатается";
+        case Binding:   return "Переплёт";
+        case Ready:     return "Готова к выдаче";
+        case Delivered: return "Выдана";
+        case Cancelled: return "Отменена";
     }
     return "?";
 }
@@ -52,12 +56,13 @@ inline const char* toString(PrintPriority p) {
 
                                            
 inline std::vector<PrintStatus> allowedNext(PrintStatus s) {
+    using enum PrintStatus;
     switch (s) {
-        case PrintStatus::New:      return {PrintStatus::Approved, PrintStatus::Cancelled};
-        case PrintStatus::Approved: return {PrintStatus::Printing, PrintStatus::Cancelled};
-        case PrintStatus::Printing: return {PrintStatus::Binding, PrintStatus::Cancelled};
-        case PrintStatus::Binding:  return {PrintStatus::Ready, PrintStatus::Cancelled};
-        case PrintStatus::Ready:    return {PrintStatus::Delivered};
+        case New:      return {Approved, Cancelled};
+        case Approved: return {Printing, Cancelled};
+        case Printing: return {Binding, Cancelled};
+        case Binding:  return {Ready, Cancelled};
+        case Ready:    return {Delivered};
         default:                    return {};
     }
 }
@@ -73,12 +78,13 @@ inline double calcPrintEstimate(const PrintShop& shop, long long copies, int pag
 
                                                                                         
 inline int calcPrintDays(long long copies, BindingType binding, PrintPriority priority) {
+    using enum BindingType;
     int days = 7 + static_cast<int>(copies / 1000);
     switch (binding) {
-        case BindingType::Perfect:   days += 1; break;
-        case BindingType::Hardcover: days += 4; break;
-        case BindingType::Sewn:      days += 3; break;
-        case BindingType::Spiral:    break;
+        case Perfect:   days += 1; break;
+        case Hardcover: days += 4; break;
+        case Sewn:      days += 3; break;
+        case Spiral:    break;
     }
     if (priority == PrintPriority::Urgent) days = days * 6 / 10;
     return days < 3 ? 3 : days;
@@ -86,6 +92,21 @@ inline int calcPrintDays(long long copies, BindingType binding, PrintPriority pr
 
                                                                                       
                                                                                                    
+struct PrintRequestInit {
+    int id = 0;
+    int publicationId = 0;
+    int shopId = 0;
+    int employeeId = 0;
+    long long copies = 0;
+    int pagesPerCopy = 0;
+    BindingType binding = BindingType::Perfect;
+    PrintPriority priority = PrintPriority::Normal;
+    std::string createdDate;
+    std::string plannedDate;
+    std::string note;
+    double extraCosts = 0;
+};
+
 struct PrintEvent {
     std::string date;                  
     PrintStatus status;                                 
@@ -96,8 +117,14 @@ struct PrintEvent {
     double prevExtra = 0;
 };
 
-class PrintRequest {
-    int id_ = 0, publicationId_ = 0, shopId_ = 0, employeeId_ = 0;
+class PrintRequest;
+
+class PrintRequestState {
+protected:
+    int id_ = 0;
+    int publicationId_ = 0;
+    int shopId_ = 0;
+    int employeeId_ = 0;
     long long copies_ = 0;
     int pagesPerCopy_ = 0;
     BindingType binding_ = BindingType::Perfect;
@@ -105,18 +132,24 @@ class PrintRequest {
     PrintStatus status_ = PrintStatus::New;
     long long printedPages_ = 0;
     double extraCosts_ = 0;
-    std::string createdDate_, plannedDate_, note_;
-    std::vector<PrintEvent> history_;
+    std::string createdDate_;
+    std::string plannedDate_;
+    std::string note_;
+
 public:
-    PrintRequest() = default;
-    PrintRequest(int id, int publicationId, int shopId, int employeeId, long long copies, int pagesPerCopy,
-                 BindingType binding, PrintPriority priority, std::string createdDate,
-                 std::string plannedDate, std::string note, double extraCosts);
+    explicit PrintRequestState(PrintRequestInit data)
+        : id_(data.id), publicationId_(data.publicationId), shopId_(data.shopId),
+          employeeId_(data.employeeId), copies_(data.copies), pagesPerCopy_(data.pagesPerCopy),
+          binding_(data.binding), priority_(data.priority), extraCosts_(data.extraCosts),
+          createdDate_(std::move(data.createdDate)), plannedDate_(std::move(data.plannedDate)),
+          note_(std::move(data.note)) {}
+
+    PrintRequestState() = default;
 
     int getId() const { return id_; }
     int getPublicationId() const { return publicationId_; }
     int getShopId() const { return shopId_; }
-    int getEmployeeId() const { return employeeId_; }                          
+    int getEmployeeId() const { return employeeId_; }
     long long getCopies() const { return copies_; }
     int getPagesPerCopy() const { return pagesPerCopy_; }
     BindingType getBinding() const { return binding_; }
@@ -127,50 +160,59 @@ public:
     const std::string& getCreatedDate() const { return createdDate_; }
     const std::string& getPlannedDate() const { return plannedDate_; }
     const std::string& getNote() const { return note_; }
+
+    void setPublicationId(int value) { publicationId_ = value; }
+    void setPagesPerCopy(int value) { pagesPerCopy_ = value; }
+    void setCreatorId(int value) { employeeId_ = value; }
+    void setCreatedDate(std::string_view value) { createdDate_.assign(value); }
+    void setShopId(int value) { shopId_ = value; }
+    void setCopies(long long value) { copies_ = value; }
+    void setBinding(BindingType value) { binding_ = value; }
+    void setPriority(PrintPriority value) { priority_ = value; }
+    void setStatus(PrintStatus value) { status_ = value; }
+    void setPrintedPages(long long value) { printedPages_ = value; }
+    void setExtraCosts(double value) { extraCosts_ = value; }
+    void setPlannedDate(std::string_view value) { plannedDate_.assign(value); }
+    void setNote(std::string_view value) { note_.assign(value); }
+
+    friend std::ostream& operator<<(std::ostream& os, const PrintRequest& request);
+    friend std::istream& operator>>(std::istream& is, PrintRequest& request);
+};
+
+class PrintRequest : public PrintRequestState {
+    std::vector<PrintEvent> history_;
+
+public:
+    PrintRequest() = default;
+    explicit PrintRequest(PrintRequestInit data);
+
     const std::vector<PrintEvent>& getHistory() const { return history_; }
+    void addEvent(PrintEvent event) { history_.push_back(std::move(event)); }
 
-    void setPublicationId(int v) { publicationId_ = v; }
-    void setPagesPerCopy(int v) { pagesPerCopy_ = v; }
-    void setCreatorId(int v) { employeeId_ = v; }
-    void setCreatedDate(const std::string& v) { createdDate_ = v; }
-    void setShopId(int v) { shopId_ = v; }
-    void setCopies(long long v) { copies_ = v; }
-    void setBinding(BindingType v) { binding_ = v; }
-    void setPriority(PrintPriority v) { priority_ = v; }
-    void setStatus(PrintStatus v) { status_ = v; }
-    void setPrintedPages(long long v) { printedPages_ = v; }
-    void setExtraCosts(double v) { extraCosts_ = v; }
-    void setPlannedDate(const std::string& v) { plannedDate_ = v; }
-    void setNote(const std::string& v) { note_ = v; }
-    void addEvent(PrintEvent e) { history_.push_back(std::move(e)); }
-
-                                                                                                           
-                                                        
     bool canUndo() const { return history_.size() >= 2 && history_.back().prevPrinted >= 0; }
     PrintEvent undoLast() {
-        PrintEvent e = history_.back();
+        PrintEvent event = history_.back();
         history_.pop_back();
-        status_ = e.prevStatus;
-        printedPages_ = e.prevPrinted;
-        extraCosts_ = e.prevExtra;
-        return e;
+        status_ = event.prevStatus;
+        printedPages_ = event.prevPrinted;
+        extraCosts_ = event.prevExtra;
+        return event;
     }
 
-    long long totalPages() const { return copies_ * pagesPerCopy_; }                          
-    int progressPercent() const;                                           
+    long long totalPages() const { return copies_ * pagesPerCopy_; }
+    int progressPercent() const;
     bool isFinal() const { return status_ == PrintStatus::Delivered || status_ == PrintStatus::Cancelled; }
-    bool isActive() const {                                          
+    bool isActive() const {
         return status_ == PrintStatus::New || status_ == PrintStatus::Approved ||
                status_ == PrintStatus::Printing || status_ == PrintStatus::Binding;
     }
 
-    double estimate(const PrintShop& shop) const;                  
-    double spent(const PrintShop& shop) const;                              
+    double estimate(const PrintShop& shop) const;
+    double spent(const PrintShop& shop) const;
 
-    bool operator==(const PrintRequest& other) const { return id_ == other.id_; }
-
-    friend std::ostream& operator<<(std::ostream& os, const PrintRequest& r);
-    friend std::istream& operator>>(std::istream& is, PrintRequest& r);
+    friend bool operator==(const PrintRequest& left, const PrintRequest& right) {
+        return left.id_ == right.id_;
+    }
 };
 
 using PrintRequestPtr = std::shared_ptr<PrintRequest>;
@@ -185,7 +227,8 @@ struct PrintRequestData {
     PrintStatus status = PrintStatus::New;
     long long printedPages = 0;
     double extraCosts = 0;
-    std::string createdDate, plannedDate;
+    std::string createdDate;
+    std::string plannedDate;
     int creatorId = 0;
     std::string note;
 };

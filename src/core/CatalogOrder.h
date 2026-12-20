@@ -8,25 +8,28 @@
 enum class OrderStatus { New, Paid, Shipped, Cancelled };
 
 inline const char* toString(OrderStatus s) {
+    using enum OrderStatus;
     switch (s) {
-        case OrderStatus::New:       return "Новый";
-        case OrderStatus::Paid:      return "Оплачен";
-        case OrderStatus::Shipped:   return "Выдан покупателю";
-        case OrderStatus::Cancelled: return "Отменён";
+        case New:       return "Новый";
+        case Paid:      return "Оплачен";
+        case Shipped:   return "Выдан покупателю";
+        case Cancelled: return "Отменён";
     }
     return "?";
 }
 
 inline std::vector<OrderStatus> allowedNext(OrderStatus s) {
+    using enum OrderStatus;
     switch (s) {
-        case OrderStatus::New:  return {OrderStatus::Paid, OrderStatus::Cancelled};
-        case OrderStatus::Paid: return {OrderStatus::Shipped, OrderStatus::Cancelled};
+        case New:  return {Paid, Cancelled};
+        case Paid: return {Shipped, Cancelled};
         default:                return {};
     }
 }
 
 class CatalogOrder {
-    int id_ = 0, publicationId_ = 0;
+    int id_ = 0;
+    int publicationId_ = 0;
     std::string customer_;
     int quantity_ = 0;
     double unitPrice_ = 0;                                          
@@ -52,7 +55,7 @@ public:
 
     void setStatus(OrderStatus s) { status_ = s; }
 
-    bool operator==(const CatalogOrder& other) const { return id_ == other.id_; }
+    friend bool operator==(const CatalogOrder& left, const CatalogOrder& right) { return left.id_ == right.id_; }
 
     friend std::ostream& operator<<(std::ostream& os, const CatalogOrder& o);
     friend std::istream& operator>>(std::istream& is, CatalogOrder& o);

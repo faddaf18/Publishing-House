@@ -2,6 +2,7 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <string_view>
 
                                                             
 class Publication {
@@ -28,15 +29,15 @@ public:
 
     void setId(int id) { id_ = id; }
     void setAuthorId(int authorId) { authorId_ = authorId; }                                              
-    void setTitle(const std::string& title);
-    void setGenre(const std::string& genre);
+    void setTitle(std::string_view title);
+    void setGenre(std::string_view genre);
     void setYear(int year);
 
     virtual double calculateCost() const = 0;                               
     virtual int productionDays() const = 0;                                   
     virtual std::string typeName() const = 0;                               
 
-    bool operator==(const Publication& other) const { return id_ == other.id_; }
+    friend bool operator==(const Publication& left, const Publication& right) { return left.id_ == right.id_; }
 
     friend std::ostream& operator<<(std::ostream& os, const Publication& p);
     friend std::istream& operator>>(std::istream& is, Publication& p);

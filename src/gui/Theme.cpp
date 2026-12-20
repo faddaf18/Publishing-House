@@ -9,7 +9,7 @@ void Theme::apply(QApplication& app) {
     QFont font;
     font.setFamilies({"Source Serif 4", "Georgia", "Times New Roman"});
     font.setPointSize(11);
-    app.setFont(font);
+    QApplication::setFont(font);
 
     app.setStyleSheet(QString::fromUtf8(R"qss(
 QWidget { background-color: #F4EDE0; color: #2B2118; }

@@ -11,7 +11,7 @@ class AuthorDialog : public QDialog {
     QLineEdit* middleNameEdit_;
     QLineEdit* emailEdit_;
     QLineEdit* phoneEdit_;
-    void validate();                                   
+    void validate() const;                                   
 public:
                                                                              
     explicit AuthorDialog(QWidget* parent = nullptr, const Author* existing = nullptr);

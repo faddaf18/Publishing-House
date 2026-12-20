@@ -1,5 +1,6 @@
 #include "Author.h"
 #include <utility>
+#include <format>
 #include <iomanip>
 #include <istream>
 #include <ostream>
@@ -7,14 +8,14 @@
 #include "Utils.h"
 
 Author::Author(int id, std::string lastName, std::string firstName, std::string middleName,
-               std::string email, std::string phone)
+               std::string email, const std::string& phone)
     : id_(id), lastName_(std::move(lastName)), firstName_(std::move(firstName)),
       middleName_(std::move(middleName)), email_(std::move(email)),
       phone_(util::formatPhone(phone)) {}                                                       
 
 std::string Author::getFullName() const {
-    std::string full = lastName_ + " " + firstName_;
-    if (!middleName_.empty()) full += " " + middleName_;
+    std::string full = std::format("{} {}", lastName_, firstName_);
+    if (!middleName_.empty()) full = std::format("{} {}", full, middleName_);
     return full;
 }
 
@@ -37,19 +38,6 @@ void Author::setContacts(const std::string& email, const std::string& phone) {
     phone_ = phone.empty() ? std::string() : util::normalizePhone(phone);
 }
 
-bool Author::operator==(const Author& other) const {
-    return id_ == other.id_ && lastName_ == other.lastName_ && firstName_ == other.firstName_ &&
-           middleName_ == other.middleName_;
-}
-
-std::strong_ordering Author::operator<=>(const Author& other) const {
-    if (auto c = lastName_ <=> other.lastName_; c != 0) return c;
-    if (auto c = firstName_ <=> other.firstName_; c != 0) return c;
-    if (auto c = middleName_ <=> other.middleName_; c != 0) return c;
-    return id_ <=> other.id_;
-}
-
-                                                          
 std::ostream& operator<<(std::ostream& os, const Author& a) {
     return os << a.id_ << ' ' << std::quoted(a.lastName_) << ' ' << std::quoted(a.firstName_)
               << ' ' << std::quoted(a.middleName_) << ' ' << std::quoted(a.email_) << ' '
@@ -58,7 +46,11 @@ std::ostream& operator<<(std::ostream& os, const Author& a) {
 
 std::istream& operator>>(std::istream& is, Author& a) {
     int id;
-    std::string last, first, middle, email, phone;
+    std::string last;
+    std::string first;
+    std::string middle;
+    std::string email;
+    std::string phone;
     if (is >> id >> std::quoted(last) >> std::quoted(first) >> std::quoted(middle) >>
         std::quoted(email) >> std::quoted(phone))
         a = Author(id, last, first, middle, email, phone);

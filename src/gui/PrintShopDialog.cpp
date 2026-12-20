@@ -1,4 +1,6 @@
 #include "PrintShopDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -9,11 +11,11 @@
 #include "core/Exceptions.h"
 #include "core/Utils.h"
 
-PrintShopDialog::PrintShopDialog(QWidget* parent, const PrintShop* existing) : QDialog(parent) {
+PrintShopDialog::PrintShopDialog(QWidget* parent, const PrintShop* existing)
+    : QDialog(parent), nameEdit_(makeQtOwned<QLineEdit>(this)),
+      cityEdit_(makeQtOwned<QLineEdit>(this)), addressEdit_(makeQtOwned<QLineEdit>(this)),
+      priceSpin_(makeQtOwned<QDoubleSpinBox>(this)), setupSpin_(makeQtOwned<QDoubleSpinBox>(this)) {
     setWindowTitle(existing ? "Изменение типографии" : "Новая типография");
-    nameEdit_ = new QLineEdit;
-    cityEdit_ = new QLineEdit;
-    addressEdit_ = new QLineEdit;
     InputRules::titleField(nameEdit_);
     InputRules::nameField(cityEdit_);
     InputRules::titleField(addressEdit_);
@@ -21,13 +23,11 @@ PrintShopDialog::PrintShopDialog(QWidget* parent, const PrintShop* existing) : Q
     cityEdit_->setPlaceholderText("Минск");
     addressEdit_->setPlaceholderText("ул. Могилёвская, 10");
 
-    priceSpin_ = new QDoubleSpinBox;
     priceSpin_->setRange(0.001, 10.0);
     priceSpin_->setDecimals(3);
     priceSpin_->setSingleStep(0.005);
     priceSpin_->setValue(0.06);
     priceSpin_->setSuffix(" BYN за страницу");
-    setupSpin_ = new QDoubleSpinBox;
     setupSpin_->setRange(0.0, 100000.0);
     setupSpin_->setDecimals(2);
     setupSpin_->setValue(100.0);
@@ -41,18 +41,20 @@ PrintShopDialog::PrintShopDialog(QWidget* parent, const PrintShop* existing) : Q
         setupSpin_->setValue(existing->getSetupFee());
     }
 
-    auto* form = new QFormLayout;
+    auto formOwner = std::make_unique<QFormLayout>();
+    auto* form = formOwner.get();
     form->addRow("Название:", nameEdit_);
     form->addRow("Город:", cityEdit_);
     form->addRow("Адрес:", addressEdit_);
     form->addRow("Цена печати:", priceSpin_);
     form->addRow("Приладка заказа:", setupSpin_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &PrintShopDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addLayout(form);
+    formOwner.release();
     layout->addWidget(buttons);
     setMinimumWidth(460);
 }

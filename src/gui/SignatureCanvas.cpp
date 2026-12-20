@@ -28,7 +28,7 @@ void SignatureCanvas::clear() {
     update();
 }
 
-void SignatureCanvas::loadPng(const std::string& png) {
+void SignatureCanvas::loadPng(std::string_view png) {
     QImage loaded;
     if (png.empty() ||
         !loaded.loadFromData(reinterpret_cast<const uchar*>(png.data()), static_cast<int>(png.size()), "PNG")) {

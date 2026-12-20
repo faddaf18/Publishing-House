@@ -1,4 +1,6 @@
 #include "SignatureDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -9,57 +11,60 @@
 SignatureDialog::SignatureDialog(const QString& contractTitle, const QString& authorName,
                                  const QString& employeeName, const std::string& authorPng,
                                  const std::string& employeePng, bool readOnly, QWidget* parent)
-    : QDialog(parent) {
+    : QDialog(parent), authorCanvas_(makeQtOwned<SignatureCanvas>(this)),
+      employeeCanvas_(makeQtOwned<SignatureCanvas>(this)) {
     setWindowTitle(readOnly ? "Подписи договора (просмотр)" : "Подписание договора");
 
-    auto* header = new QLabel(contractTitle);
+    auto* header = makeQtOwned<QLabel>(this, contractTitle);
     QFont f = header->font();
     f.setBold(true);
     header->setFont(f);
     header->setWordWrap(true);
 
-    authorCanvas_ = new SignatureCanvas;
-    employeeCanvas_ = new SignatureCanvas;
     authorCanvas_->loadPng(authorPng);
     employeeCanvas_->loadPng(employeePng);
     authorCanvas_->setReadOnly(readOnly);
     employeeCanvas_->setReadOnly(readOnly);
 
     auto makeBox = [&](const QString& title, SignatureCanvas* canvas) {
-        auto* box = new QGroupBox(title);
-        auto* layout = new QVBoxLayout(box);
+        auto* box = makeQtOwned<QGroupBox>(this, title);
+        auto* layout = makeQtOwned<QVBoxLayout>(box);
         layout->addWidget(canvas);
-        auto* clearBtn = new QPushButton("Очистить подпись");
+        auto* clearBtn = makeQtOwned<QPushButton>(box, "Очистить подпись");
         clearBtn->setEnabled(!readOnly);
         connect(clearBtn, &QPushButton::clicked, canvas, &SignatureCanvas::clear);
         layout->addWidget(clearBtn, 0, Qt::AlignLeft);
         return box;
     };
 
-    auto* canvases = new QHBoxLayout;
+    auto canvasesOwner = std::make_unique<QHBoxLayout>();
+    auto* canvases = canvasesOwner.get();
     canvases->addWidget(makeBox("Подпись автора: " + authorName, authorCanvas_));
     canvases->addWidget(makeBox("Подпись издательства: " + employeeName, employeeCanvas_));
 
-    auto* hint = new QLabel(readOnly ? "Режим просмотра: изменять подписи могут только сотрудники."
+    auto* hint = makeQtOwned<QLabel>(this, readOnly ? "Режим просмотра: изменять подписи могут только сотрудники."
                                      : "Нарисуйте подпись мышью, пером или пальцем на сенсорном экране.");
     hint->setStyleSheet("color: gray;");
 
-    auto* saveBtn = new QPushButton("Сохранить подписи");
+    auto* saveBtn = makeQtOwned<QPushButton>(this, "Сохранить подписи");
     saveBtn->setDefault(true);
     saveBtn->setVisible(!readOnly);
-    auto* cancelBtn = new QPushButton(readOnly ? "Закрыть" : "Отмена");
+    auto* cancelBtn = makeQtOwned<QPushButton>(this, readOnly ? "Закрыть" : "Отмена");
     connect(saveBtn, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
-    auto* buttons = new QHBoxLayout;
+    auto buttonsOwner = std::make_unique<QHBoxLayout>();
+    auto* buttons = buttonsOwner.get();
     buttons->addStretch();
     buttons->addWidget(saveBtn);
     buttons->addWidget(cancelBtn);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addWidget(header);
     layout->addLayout(canvases);
+    canvasesOwner.release();
     layout->addWidget(hint);
     layout->addLayout(buttons);
+    buttonsOwner.release();
 }
 
 std::string SignatureDialog::authorPng() const { return authorCanvas_->toPng(); }

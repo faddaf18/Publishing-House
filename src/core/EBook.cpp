@@ -11,10 +11,11 @@ EBook::EBook(int id, std::string title, std::string genre, int year, int authorI
                                                                          
 double EBook::calculateCost() const {
     double formatFee = 0.0;
+    using enum EBookFormat;
     switch (format_) {
-        case EBookFormat::PDF:  formatFee = 0.0;  break;
-        case EBookFormat::EPUB: formatFee = 50.0; break;
-        case EBookFormat::FB2:  formatFee = 30.0; break;
+        case PDF:  formatFee = 0.0;  break;
+        case EPUB: formatFee = 50.0; break;
+        case FB2:  formatFee = 30.0; break;
     }
     return 150.0 + fileSizeMb_ * 20.0 + formatFee;
 }

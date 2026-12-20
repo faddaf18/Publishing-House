@@ -27,9 +27,9 @@ class PublicationDialog : public QDialog {
     QDoubleSpinBox* fileSizeSpin_;
     QComboBox* formatBox_;
 
-    void setRowVisible(QWidget* field, bool visible);
+    void setRowVisible(QWidget* field, bool visible) const;
     void updateTypeFields();
-    void validate();                                   
+    void validate() const;                                   
 public:
                                                                                                              
     PublicationDialog(const Repository<Author>& authors, const Repository<Genre>& genres,

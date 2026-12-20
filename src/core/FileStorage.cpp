@@ -2,6 +2,7 @@
 #include "FileStorage.h"
 #include <array>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iomanip>
 #include <iterator>
@@ -24,19 +25,19 @@ namespace fs = std::filesystem;
 
 namespace {
                                                                                                        
-fs::path toPath(const std::string& utf8) {
+fs::path toPath(std::string_view utf8) {
     return fs::path(std::u8string(utf8.begin(), utf8.end()));
 }
 
-std::string readBinaryFile(const std::string& fileName) {
+std::string readBinaryFile(std::string_view fileName) {
     std::ifstream input(toPath(fileName), std::ios::binary);
     if (!input) return {};
     return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
 }
 
-void ensureDirectory(const std::string& directory, std::error_code& error) {
+void ensureDirectory(std::string_view directory, std::error_code& error) {
     fs::create_directories(toPath(directory), error);
-    if (error) throw PublishingException("Не удалось создать папку: " + directory);
+    if (error) throw PublishingException(std::format("Не удалось создать папку: {}", directory));
 }
 }
 
@@ -61,20 +62,20 @@ bool FileStorage::hasData() const {
 }
 
 std::string FileStorage::signatureFile(int contractId, const char* who) const {
-    return signaturesDir_ + "/contract_" + std::to_string(contractId) + "_" + who + ".png";
+    return std::format("{}/contract_{}_{}.png", signaturesDir_, contractId, who);
 }
 
 std::string FileStorage::coverFile(int publicationId) const {
-    return coversDir_ + "/publication_" + std::to_string(publicationId) + ".png";
+    return std::format("{}/publication_{}.png", coversDir_, publicationId);
 }
 
                                                        
 template <typename T>
 void FileStorage::save(const Repository<T>& repo, const std::string& fileName) const {
     std::ofstream out(toPath(fileName), std::ios::trunc);
-    if (!out) throw PublishingException("Не удалось открыть файл для записи: " + fileName);
+    if (!out) throw PublishingException(std::format("Не удалось открыть файл для записи: {}", fileName));
     for (const auto& item : repo) out << *item << '\n';
-    if (!out) throw PublishingException("Ошибка записи в файл: " + fileName);
+    if (!out) throw PublishingException(std::format("Ошибка записи в файл: {}", fileName));
 }
 
                                                                       
@@ -113,7 +114,7 @@ PublicationPtr FileStorage::readPublication(std::istream& is) const {
 
     PublicationPtr p;
     if (tag == "PrintBook")
-        p = std::make_shared<PrintBook>(0, "", "", 0, 0, 0, CoverType::Soft, 0);
+        p = std::make_shared<PrintBook>(PrintBookData{0, "", "", 0, 0, 0, CoverType::Soft, 0});
     else if (tag == "EBook")
         p = std::make_shared<EBook>(0, "", "", 0, 0, 0.0, EBookFormat::PDF);
     else
@@ -124,7 +125,7 @@ PublicationPtr FileStorage::readPublication(std::istream& is) const {
 
 void FileStorage::savePrintHistory(const PublishingHouse& house) const {
     std::ofstream out(toPath(printHistoryFile_), std::ios::trunc);
-    if (!out) throw PublishingException("Не удалось открыть файл для записи: " + printHistoryFile_);
+    if (!out) throw PublishingException(std::format("Не удалось открыть файл для записи: {}", printHistoryFile_));
 
     for (const auto& request : house.printRequests_) {
         for (const auto& event : request->getHistory()) {
@@ -134,7 +135,7 @@ void FileStorage::savePrintHistory(const PublishingHouse& house) const {
                 << event.prevPrinted << ' ' << event.prevExtra << '\n';
         }
     }
-    if (!out) throw PublishingException("Ошибка записи в файл: " + printHistoryFile_);
+    if (!out) throw PublishingException(std::format("Ошибка записи в файл: {}", printHistoryFile_));
 }
 
 void FileStorage::saveSignatures(const PublishingHouse& house) const {
@@ -155,9 +156,9 @@ void FileStorage::saveSignatures(const PublishingHouse& house) const {
             }
             const std::string fileName = signatureFile(contract->getId(), owner);
             std::ofstream out(toPath(fileName), std::ios::binary | std::ios::trunc);
-            if (!out) throw PublishingException("Не удалось записать подпись: " + fileName);
+            if (!out) throw PublishingException(std::format("Не удалось записать подпись: {}", fileName));
             out.write(data->data(), static_cast<std::streamsize>(data->size()));
-            if (!out) throw PublishingException("Ошибка записи подписи: " + fileName);
+            if (!out) throw PublishingException(std::format("Ошибка записи подписи: {}", fileName));
         }
     }
 }
@@ -175,17 +176,17 @@ void FileStorage::saveCovers(const PublishingHouse& house) const {
         }
         const std::string fileName = coverFile(item->getPublicationId());
         std::ofstream out(toPath(fileName), std::ios::binary | std::ios::trunc);
-        if (!out) throw PublishingException("Не удалось записать обложку: " + fileName);
+        if (!out) throw PublishingException(std::format("Не удалось записать обложку: {}", fileName));
         const std::string& cover = item->getCover();
         out.write(cover.data(), static_cast<std::streamsize>(cover.size()));
-        if (!out) throw PublishingException("Ошибка записи обложки: " + fileName);
+        if (!out) throw PublishingException(std::format("Ошибка записи обложки: {}", fileName));
     }
 }
 
 void FileStorage::saveAll(const PublishingHouse& house) const {
     std::error_code error;
     fs::create_directories(toPath(dataDir_), error);
-    if (error) throw PublishingException("Не удалось создать папку: " + dataDir_);
+    if (error) throw PublishingException(std::format("Не удалось создать папку: {}", dataDir_));
 
     save(house.authors_, authorsFile_);
     save(house.employees_, employeesFile_);
@@ -358,7 +359,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
 void FileStorage::saveEmployees(const PublishingHouse& house) const {
     std::error_code ec;
     fs::create_directories(toPath(dataDir_), ec);
-    if (ec) throw PublishingException("Не удалось создать папку: " + dataDir_);
+    if (ec) throw PublishingException(std::format("Не удалось создать папку: {}", dataDir_));
     save(house.employees_, employeesFile_);
 }
 

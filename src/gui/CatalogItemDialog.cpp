@@ -10,19 +10,19 @@
 #include <QVBoxLayout>
 
 CatalogItemDialog::CatalogItemDialog(const QString& title, const CatalogItem& item, QWidget* parent)
-    : QDialog(parent) {
+    : QDialog(parent), priceSpin_(makeQtOwned<QDoubleSpinBox>(this)),
+      minStockSpin_(makeQtOwned<QSpinBox>(this)),
+      annotationEdit_(makeQtOwned<QPlainTextEdit>(this, QString::fromStdString(item.getAnnotation()))) {
     setWindowTitle("Данные каталога: " + title);
 
-    priceSpin_ = makeQtOwned<QDoubleSpinBox>(this);
+
     priceSpin_->setRange(0.01, 100000.0);
     priceSpin_->setDecimals(2);
     priceSpin_->setSuffix(" BYN");
     priceSpin_->setValue(item.getPrice());
-    minStockSpin_ = makeQtOwned<QSpinBox>(this);
     minStockSpin_->setRange(0, 1000000);
     minStockSpin_->setSuffix(" экз.");
     minStockSpin_->setValue(item.getMinStock());
-    annotationEdit_ = makeQtOwned<QPlainTextEdit>(this, QString::fromStdString(item.getAnnotation()));
     annotationEdit_->setPlaceholderText("Краткое описание книги для каталога");
     annotationEdit_->setMinimumHeight(110);
 

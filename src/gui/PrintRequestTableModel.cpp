@@ -16,14 +16,16 @@ int PrintRequestTableModel::columnCount(const QModelIndex& parent) const {
 
 namespace {
 QColor statusColor(PrintStatus s) {
+    using enum PrintStatus;
     switch (s) {
-        case PrintStatus::New:       return QColor(0x6B, 0x5B, 0x4B);
-        case PrintStatus::Approved:  return QColor(0x1F, 0x4E, 0x79);
-        case PrintStatus::Printing:  return QColor(0x7A, 0x1F, 0x2B);
-        case PrintStatus::Binding:   return QColor(0x8A, 0x5A, 0x00);
-        case PrintStatus::Ready:     return QColor(0x2E, 0x6B, 0x34);
-        case PrintStatus::Delivered: return QColor(0x1B, 0x5E, 0x20);
-        case PrintStatus::Cancelled: return QColor(0x8A, 0x8A, 0x8A);
+        case New:       return QColor(0x6B, 0x5B, 0x4B);
+        case Approved:  return QColor(0x1F, 0x4E, 0x79);
+        case Printing:  return QColor(0x7A, 0x1F, 0x2B);
+        case Binding:   return QColor(0x8A, 0x5A, 0x00);
+        case Ready:     return QColor(0x2E, 0x6B, 0x34);
+        case Delivered: return QColor(0x1B, 0x5E, 0x20);
+        case Cancelled: return QColor(0x8A, 0x8A, 0x8A);
+            default: break;
     }
     return QColor();
 }
@@ -71,6 +73,7 @@ QVariant PrintRequestTableModel::data(const QModelIndex& index, int role) const 
         }
         case ColPlanned:
             return QString::fromStdString(util::isoToRu(r.getPlannedDate())) + (overdue ? " (просрочено)" : "");
+            default: break;
     }
     return {};                                                                     
 }
@@ -89,6 +92,7 @@ QVariant PrintRequestTableModel::headerData(int section, Qt::Orientation orienta
         case ColEstimate: return QString("Смета, BYN");
         case ColSpent: return QString("Затрачено, BYN");
         case ColPlanned: return QString("Срок");
+            default: break;
     }
     return {};
 }

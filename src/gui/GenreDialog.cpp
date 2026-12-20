@@ -11,9 +11,8 @@
 #include "core/Utils.h"
 
 GenreDialog::GenreDialog(const QString& title, const QString& initialName, QWidget* parent)
-    : QDialog(parent) {
+    : QDialog(parent), nameEdit_(makeQtOwned<QLineEdit>(this, initialName)) {
     setWindowTitle(title);
-    nameEdit_ = makeQtOwned<QLineEdit>(this, initialName);
     InputRules::nameField(nameEdit_);
     nameEdit_->setPlaceholderText("Например: Приключения");
 

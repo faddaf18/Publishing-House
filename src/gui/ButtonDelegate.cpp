@@ -16,7 +16,7 @@ void ButtonDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option
     button.rect = option.rect.adjusted(3, 2, -3, -2);
     button.text = text_;
     button.state = QStyle::State_Enabled | QStyle::State_Raised;
-    QStyle* style = option.widget ? option.widget->style() : QApplication::style();
+    const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     style->drawControl(QStyle::CE_PushButton, &button, painter, option.widget);
 }
 
@@ -27,7 +27,7 @@ QSize ButtonDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelI
 bool ButtonDelegate::editorEvent(QEvent* event, QAbstractItemModel*, const QStyleOptionViewItem& option,
                                  const QModelIndex& index) {
     if (event->type() == QEvent::MouseButtonRelease) {
-        auto* mouse = static_cast<QMouseEvent*>(event);
+        const auto* mouse = static_cast<const QMouseEvent*>(event);
         if (mouse->button() == Qt::LeftButton && option.rect.contains(mouse->position().toPoint())) {
             emit clicked(index);
             return true;

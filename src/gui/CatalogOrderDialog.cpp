@@ -13,16 +13,15 @@
 #include "InputRules.h"
 
 CatalogOrderDialog::CatalogOrderDialog(const QString& title, long long available, double price, QWidget* parent)
-    : QDialog(parent), price_(price) {
+    : QDialog(parent), price_(price), customerEdit_(makeQtOwned<QLineEdit>(this)),
+      quantitySpin_(makeQtOwned<QSpinBox>(this)), totalLabel_(makeQtOwned<QLabel>(this)) {
     setWindowTitle("Заказ экземпляров: " + title);
 
-    customerEdit_ = makeQtOwned<QLineEdit>(this);
+
     InputRules::titleField(customerEdit_);
     customerEdit_->setPlaceholderText("Книжный магазин или ФИО покупателя");
-    quantitySpin_ = makeQtOwned<QSpinBox>(this);
     quantitySpin_->setRange(1, static_cast<int>(std::min<long long>(std::max<long long>(available, 1), 1000000)));
     quantitySpin_->setSuffix(" экз.");
-    totalLabel_ = makeQtOwned<QLabel>(this);
     connect(quantitySpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int) { updateTotal(); });
 
     auto* info = makeQtOwned<QLabel>(this, QString("На складе доступно: <b>%1 экз.</b> · Цена экземпляра: <b>%2 BYN</b>")

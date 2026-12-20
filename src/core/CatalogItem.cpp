@@ -9,10 +9,10 @@ std::ostream& operator<<(std::ostream& os, const CatalogItem& c) {
 }
 
 std::istream& operator>>(std::istream& is, CatalogItem& c) {
-    int id, minStock;
+    int id;
+    int minStock;
     double price;
-    std::string annotation;
-    if (is >> id >> price >> minStock >> std::quoted(annotation)) {
+    if (std::string annotation; is >> id >> price >> minStock >> std::quoted(annotation)) {
         if (price <= 0 || minStock < 0) {
             is.setstate(std::ios::failbit);
             return is;

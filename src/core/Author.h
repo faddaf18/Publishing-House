@@ -14,7 +14,7 @@ class Author {
 public:
     Author() = default;
     Author(int id, std::string lastName, std::string firstName, std::string middleName,
-           std::string email, std::string phone);
+           std::string email, const std::string& phone);
 
     int getId() const { return id_; }
     const std::string& getLastName() const { return lastName_; }
@@ -28,8 +28,16 @@ public:
                  const std::string& middleName);
     void setContacts(const std::string& email, const std::string& phone);
 
-    bool operator==(const Author& other) const;
-    std::strong_ordering operator<=>(const Author& other) const;
+    friend bool operator==(const Author& left, const Author& right) {
+        return left.id_ == right.id_ && left.lastName_ == right.lastName_ &&
+               left.firstName_ == right.firstName_ && left.middleName_ == right.middleName_;
+    }
+    friend std::strong_ordering operator<=>(const Author& left, const Author& right) {
+        if (auto comparison = left.lastName_ <=> right.lastName_; comparison != 0) return comparison;
+        if (auto comparison = left.firstName_ <=> right.firstName_; comparison != 0) return comparison;
+        if (auto comparison = left.middleName_ <=> right.middleName_; comparison != 0) return comparison;
+        return left.id_ <=> right.id_;
+    }
 
     friend std::ostream& operator<<(std::ostream& os, const Author& a);
     friend std::istream& operator>>(std::istream& is, Author& a);

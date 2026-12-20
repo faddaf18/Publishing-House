@@ -8,14 +8,14 @@
 Publication::Publication(int id, std::string title, std::string genre, int year, int authorId)
     : id_(id), title_(std::move(title)), genre_(std::move(genre)), year_(year), authorId_(authorId) {}
 
-void Publication::setTitle(const std::string& title) {
+void Publication::setTitle(std::string_view title) {
     if (title.empty()) throw InvalidInputException("название");
-    title_ = title;
+    title_.assign(title);
 }
 
-void Publication::setGenre(const std::string& genre) {
+void Publication::setGenre(std::string_view genre) {
     if (genre.empty()) throw InvalidInputException("жанр");
-    genre_ = genre;
+    genre_.assign(genre);
 }
 
 void Publication::setYear(int year) {

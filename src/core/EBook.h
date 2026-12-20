@@ -4,10 +4,11 @@
 enum class EBookFormat { PDF, EPUB, FB2 };
 
 inline const char* toString(EBookFormat f) {
+    using enum EBookFormat;
     switch (f) {
-        case EBookFormat::PDF:  return "PDF";
-        case EBookFormat::EPUB: return "EPUB";
-        case EBookFormat::FB2:  return "FB2";
+        case PDF:  return "PDF";
+        case EPUB: return "EPUB";
+        case FB2:  return "FB2";
     }
     return "?";
 }

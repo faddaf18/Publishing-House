@@ -12,9 +12,14 @@ std::ostream& operator<<(std::ostream& os, const CatalogOrder& o) {
 }
 
 std::istream& operator>>(std::istream& is, CatalogOrder& o) {
-    int id, pub, quantity, status, employee;
+    int id;
+    int pub;
+    int quantity;
+    int status;
+    int employee;
     double price;
-    std::string customer, date;
+    std::string customer;
+    std::string date;
     if (!(is >> id >> pub >> std::quoted(customer) >> quantity >> price >> std::quoted(date) >> status >> employee))
         return is;
     if (quantity <= 0 || price < 0 || status < 0 || status > 3) {

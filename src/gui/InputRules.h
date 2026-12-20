@@ -1,4 +1,6 @@
 #pragma once
+
+#include <algorithm>
                                                                                   
                                                                                 
 #include <QLineEdit>
@@ -6,12 +8,13 @@
 #include <QRegularExpressionValidator>
 #include <QString>
 #include "core/Utils.h"
+#include "QtOwnership.h"
 
 namespace InputRules {
 
 inline void applyPattern(QLineEdit* edit, const char* pattern, int maxLength) {
-    edit->setValidator(new QRegularExpressionValidator(
-        QRegularExpression(QString::fromUtf8(pattern)), edit));
+    edit->setValidator(makeQtOwned<QRegularExpressionValidator>(edit,
+        QRegularExpression(QString::fromUtf8(pattern))));
     edit->setMaxLength(maxLength);
 }
 
@@ -44,9 +47,9 @@ inline void loginField(QLineEdit* edit) { applyPattern(edit, R"re([\p{L}\p{N}._\
 
                                                       
 inline bool isValidTitle(const QString& s) {
-    for (QChar c : s)
-        if (c.isLetterOrNumber()) return true;
-    return false;
+    return std::any_of(s.begin(), s.end(), [](QChar character) {
+        return character.isLetterOrNumber();
+    });
 }
 
 }                        

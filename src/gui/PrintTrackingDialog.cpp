@@ -1,4 +1,6 @@
 #include "PrintTrackingDialog.h"
+#include "QtOwnership.h"
+#include <memory>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -16,17 +18,22 @@
 
 PrintTrackingDialog::PrintTrackingDialog(PublishingHouse& house, int requestId, int employeeId,
                                          bool canEdit, QWidget* parent)
-    : QDialog(parent), house_(house), requestId_(requestId), employeeId_(employeeId), canEdit_(canEdit) {
+    : QDialog(parent), house_(house), requestId_(requestId), employeeId_(employeeId), canEdit_(canEdit),
+      info_(makeQtOwned<QLabel>(this)), bar_(makeQtOwned<QProgressBar>(this)),
+      history_(makeQtOwned<QTableWidget>(this, 0, 4)),
+      statusBtn_(makeQtOwned<QPushButton>(this, "Сменить статус…")),
+      progressBtn_(makeQtOwned<QPushButton>(this, "Обновить ход печати…")),
+      extraBtn_(makeQtOwned<QPushButton>(this, "Доп. расходы…")),
+      undoBtn_(makeQtOwned<QPushButton>(this, "Отменить последнее действие")) {
     setWindowTitle(QString("Заявка на печать №%1").arg(requestId));
     resize(760, 620);
 
-    info_ = new QLabel;
+
     info_->setWordWrap(true);
     info_->setTextFormat(Qt::RichText);
-    bar_ = new QProgressBar;
     bar_->setRange(0, 100);
 
-    history_ = new QTableWidget(0, 4);
+
     history_->setHorizontalHeaderLabels({"Дата", "Статус", "Сотрудник", "Примечание"});
     history_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     history_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -35,12 +42,8 @@ PrintTrackingDialog::PrintTrackingDialog(PublishingHouse& house, int requestId, 
     history_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     history_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
 
-    statusBtn_ = new QPushButton("Сменить статус…");
-    progressBtn_ = new QPushButton("Обновить ход печати…");
-    extraBtn_ = new QPushButton("Доп. расходы…");
-    undoBtn_ = new QPushButton("Отменить последнее действие");
-    auto* pdfBtn = new QPushButton("Заказ-наряд в PDF");
-    auto* closeBtn = new QPushButton("Закрыть");
+    auto* pdfBtn = makeQtOwned<QPushButton>(this, "Заказ-наряд в PDF");
+    auto* closeBtn = makeQtOwned<QPushButton>(this, "Закрыть");
     connect(undoBtn_, &QPushButton::clicked, this, [this] { undoLastAction(); });
     connect(statusBtn_, &QPushButton::clicked, this, [this] { changeStatus(); });
     connect(progressBtn_, &QPushButton::clicked, this, [this] { changeProgress(); });
@@ -48,7 +51,8 @@ PrintTrackingDialog::PrintTrackingDialog(PublishingHouse& house, int requestId, 
     connect(pdfBtn, &QPushButton::clicked, this, [this] { emit exportRequested(requestId_); });
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
 
-    auto* buttons = new QHBoxLayout;
+    auto buttonsOwner = std::make_unique<QHBoxLayout>();
+    auto* buttons = buttonsOwner.get();
     buttons->addWidget(statusBtn_);
     buttons->addWidget(progressBtn_);
     buttons->addWidget(extraBtn_);
@@ -57,12 +61,13 @@ PrintTrackingDialog::PrintTrackingDialog(PublishingHouse& house, int requestId, 
     buttons->addWidget(pdfBtn);
     buttons->addWidget(closeBtn);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addWidget(info_);
     layout->addWidget(bar_);
-    layout->addWidget(new QLabel("<b>История заявки</b>"));
+    layout->addWidget(makeQtOwned<QLabel>(this, "<b>История заявки</b>"));
     layout->addWidget(history_, 1);
     layout->addLayout(buttons);
+    buttonsOwner.release();
     refresh();
 }
 
@@ -71,7 +76,8 @@ void PrintTrackingDialog::refresh() {
         const auto r = house_.printRequests().findById(requestId_);
         const auto pub = house_.publications().findById(r->getPublicationId());
         const auto shop = house_.printShops().findById(r->getShopId());
-        const double estimate = r->estimate(*shop), spent = r->spent(*shop);
+        const double estimate = r->estimate(*shop);
+        const double spent = r->spent(*shop);
         const bool overdue = r->isActive() && r->getPlannedDate() < util::todayIso();
         auto E = [](const std::string& s) { return QString::fromStdString(s).toHtmlEscaped(); };
 
@@ -105,14 +111,17 @@ void PrintTrackingDialog::refresh() {
         for (int i = 0; i < static_cast<int>(events.size()); ++i) {
             const PrintEvent& ev = events[i];
             std::string who = "—";
-            if (ev.employeeId != 0) {
-                try { who = house_.employees().findById(ev.employeeId)->getFullName(); }
-                catch (const ObjectNotFoundException&) {}
+            if (ev.employeeId != 0 && house_.employees().containsId(ev.employeeId)) {
+                who = house_.employees().findById(ev.employeeId)->getFullName();
             }
-            history_->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(util::isoToRu(ev.date))));
-            history_->setItem(i, 1, new QTableWidgetItem(QString::fromUtf8(toString(ev.status))));
-            history_->setItem(i, 2, new QTableWidgetItem(QString::fromStdString(who)));
-            history_->setItem(i, 3, new QTableWidgetItem(QString::fromStdString(ev.note)));
+            auto dateItem = std::make_unique<QTableWidgetItem>(QString::fromStdString(util::isoToRu(ev.date)));
+            history_->setItem(i, 0, dateItem.release());
+            auto statusItem = std::make_unique<QTableWidgetItem>(QString::fromUtf8(toString(ev.status)));
+            history_->setItem(i, 1, statusItem.release());
+            auto employeeItem = std::make_unique<QTableWidgetItem>(QString::fromStdString(who));
+            history_->setItem(i, 2, employeeItem.release());
+            auto noteItem = std::make_unique<QTableWidgetItem>(QString::fromStdString(ev.note));
+            history_->setItem(i, 3, noteItem.release());
         }
         history_->scrollToBottom();
 
@@ -176,8 +185,8 @@ void PrintTrackingDialog::changeExtra() {
                                                      "Доставка, срочность, упаковка и т. п. (BYN):",
                                                      r->getExtraCosts(), 0.0, 1000000.0, 2, &ok);
         if (!ok || value == r->getExtraCosts()) return;
-        house_.updatePrintRequest(requestId_, r->getShopId(), r->getCopies(), r->getBinding(), r->getPriority(),
-                                  value, r->getNote(), employeeId_, util::todayIso());
+        house_.updatePrintRequest(requestId_, {r->getShopId(), r->getCopies(), r->getBinding(), r->getPriority(),
+                                              value, r->getNote()}, employeeId_, util::todayIso());
         emit changed();
         refresh();
     } catch (const PublishingException& e) {
@@ -194,11 +203,13 @@ void PrintTrackingDialog::undoLastAction() {
             return;
         }
         const PrintEvent& last = r->getHistory().back();
-        const QString text = QString("Отменить последнее действие?\n\n%1 — %2\n«%3»\n\nСтатус, ход печати и расходы вернутся к прежним значениям.")
-                                 .arg(QString::fromStdString(util::isoToRu(last.date)),
-                                      QString::fromUtf8(toString(last.status)),
-                                      QString::fromStdString(last.note));
-        if (QMessageBox::question(this, "Отмена действия", text) != QMessageBox::Yes) return;
+        if (const QString text = QString("Отменить последнее действие?\n\n%1 — %2\n«%3»\n\nСтатус, ход печати и расходы вернутся к прежним значениям.")
+                                      .arg(QString::fromStdString(util::isoToRu(last.date)),
+                                           QString::fromUtf8(toString(last.status)),
+                                           QString::fromStdString(last.note));
+            QMessageBox::question(this, "Отмена действия", text) != QMessageBox::Yes) {
+            return;
+        }
         house_.undoPrintAction(requestId_);
         emit changed();
         refresh();

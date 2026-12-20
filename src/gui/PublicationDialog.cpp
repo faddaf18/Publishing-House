@@ -1,4 +1,6 @@
 #include <utility>
+#include "QtOwnership.h"
+#include <memory>
 #include "PublicationDialog.h"
 #include <QComboBox>
 #include <QDate>
@@ -21,47 +23,47 @@
 PublicationDialog::PublicationDialog(const Repository<Author>& authors,
                                      const Repository<Genre>& genres, QWidget* parent,
                                      const Publication* existing)
-    : QDialog(parent) {
+    : QDialog(parent), typeBox_(makeQtOwned<QComboBox>(this)),
+      titleEdit_(makeQtOwned<QLineEdit>(this)), genreBox_(makeQtOwned<QComboBox>(this)) {
     setWindowTitle("Новое издание");
 
-    typeBox_ = new QComboBox;
+
     typeBox_->addItems({"Печатная книга", "Электронная книга"});
-    titleEdit_ = new QLineEdit;
-    genreBox_ = new QComboBox;
     QStringList genreNames;
     for (const auto& g : genres) genreNames << QString::fromStdString(g->getName());
     genreNames.sort(Qt::CaseInsensitive);
     genreBox_->addItems(genreNames);
     InputRules::titleField(titleEdit_);
     titleEdit_->setPlaceholderText("Например: Тихий берег");
-    yearSpin_ = new QSpinBox;
+    yearSpin_ = makeQtOwned<QSpinBox>(this);
     yearSpin_->setRange(0, 2100);
     yearSpin_->setValue(QDate::currentDate().year());
 
-    authorBox_ = new QComboBox;
+    authorBox_ = makeQtOwned<QComboBox>(this);
     for (const auto& a : authors)
         authorBox_->addItem(QString::fromStdString(a->getFullName()), a->getId());
 
-    pagesSpin_ = new QSpinBox;
+    pagesSpin_ = makeQtOwned<QSpinBox>(this);
     pagesSpin_->setRange(0, 10000);
     pagesSpin_->setValue(200);
-    coverBox_ = new QComboBox;
+    coverBox_ = makeQtOwned<QComboBox>(this);
     coverBox_->addItems({toString(CoverType::Soft), toString(CoverType::Hard)});
-    printRunSpin_ = new QSpinBox;
+    printRunSpin_ = makeQtOwned<QSpinBox>(this);
     printRunSpin_->setRange(0, 1000000);
     printRunSpin_->setValue(1000);
     printRunSpin_->setSingleStep(100);
 
-    fileSizeSpin_ = new QDoubleSpinBox;
+    fileSizeSpin_ = makeQtOwned<QDoubleSpinBox>(this);
     fileSizeSpin_->setRange(0.1, 1000.0);
     fileSizeSpin_->setDecimals(1);
     fileSizeSpin_->setValue(5.0);
     fileSizeSpin_->setSuffix(" МБ");
-    formatBox_ = new QComboBox;
+    formatBox_ = makeQtOwned<QComboBox>(this);
     formatBox_->addItems({toString(EBookFormat::PDF), toString(EBookFormat::EPUB),
                           toString(EBookFormat::FB2)});
 
-    form_ = new QFormLayout;
+    auto formOwner = std::make_unique<QFormLayout>();
+    form_ = formOwner.get();
     form_->addRow("Тип издания:", typeBox_);
     form_->addRow("Название:", titleEdit_);
     form_->addRow("Жанр:", genreBox_);
@@ -73,12 +75,13 @@ PublicationDialog::PublicationDialog(const Repository<Author>& authors,
     form_->addRow("Размер файла:", fileSizeSpin_);
     form_->addRow("Формат:", formatBox_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto* buttons = makeQtOwned<QDialogButtonBox>(this, QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &PublicationDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = makeQtOwned<QVBoxLayout>(this);
     layout->addLayout(form_);
+    formOwner.release();
     layout->addWidget(buttons);
 
     connect(typeBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -108,7 +111,7 @@ PublicationDialog::PublicationDialog(const Repository<Author>& authors,
             formatBox_->setCurrentIndex(static_cast<int>(ebook->getFormat()));
         }
         updateTypeFields();
-        auto* note = new QLabel("Можно изменить все данные, включая тип издания и автора. Договоры по изданию "
+        auto* note = makeQtOwned<QLabel>(this, "Можно изменить все данные, включая тип издания и автора. Договоры по изданию "
                                 "будут переоформлены на нового автора, а число страниц обновится в заявках "
                                 "на печать, где печать ещё не начата.");
         note->setWordWrap(true);
@@ -117,7 +120,7 @@ PublicationDialog::PublicationDialog(const Repository<Author>& authors,
     }
 }
 
-void PublicationDialog::setRowVisible(QWidget* field, bool visible) {
+void PublicationDialog::setRowVisible(QWidget* field, bool visible) const {
     field->setVisible(visible);
     if (QWidget* label = form_->labelForField(field)) label->setVisible(visible);
 }
@@ -140,18 +143,19 @@ PublicationPtr PublicationDialog::getPublication() const {
 
     if (typeBox_->currentIndex() == 0) {
         const CoverType cover = coverBox_->currentIndex() == 1 ? CoverType::Hard : CoverType::Soft;
-        return std::make_shared<PrintBook>(0, title, genre, year, authorId, pagesSpin_->value(),
-                                           cover, printRunSpin_->value());
+        return std::make_shared<PrintBook>(PrintBookData{0, title, genre, year, authorId,
+                                                          pagesSpin_->value(), cover, printRunSpin_->value()});
     }
     return std::make_shared<EBook>(0, title, genre, year, authorId, fileSizeSpin_->value(),
                                    static_cast<EBookFormat>(formatBox_->currentIndex()));
 }
 
-void PublicationDialog::validate() {
+void PublicationDialog::validate() const {
     if (authorBox_->count() == 0) throw InvalidInputException("автор (сначала добавьте автора)");
-    const QString title = titleEdit_->text().trimmed();
-    if (title.isEmpty() || !InputRules::isValidTitle(title))
+    if (const QString title = titleEdit_->text().trimmed();
+        title.isEmpty() || !InputRules::isValidTitle(title)) {
         throw InvalidInputException("название (нужна хотя бы одна буква или цифра)");
+    }
     if (genreBox_->count() == 0)
         throw InvalidInputException("жанр (сначала добавьте жанр на вкладке «Жанры»)");
 }
