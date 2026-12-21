@@ -34,6 +34,7 @@ class MainWindowCatalog;
 class MainWindowEditorial;
 class MainWindowActions;
 class MainWindowUiBuilder;
+class MainWindowDataController;
 
 struct MainWindowModels {
     AuthorTableModel* author = nullptr;
@@ -107,6 +108,7 @@ class MainWindow : public QMainWindow {
     friend class MainWindowEditorial;
     friend class MainWindowActions;
     friend class MainWindowUiBuilder;
+    friend class MainWindowDataController;
 
     std::unique_ptr<PublishingHouse> house_ = std::make_unique<PublishingHouse>();
     std::unique_ptr<FileStorage> storage_;

@@ -268,6 +268,13 @@ public:
     static void savePrintOrderPdf(MainWindow& window, int id);
 };
 
+class MainWindowDataController {
+public:
+    static bool save(MainWindow& window);
+    static void load(MainWindow& window);
+    static void loadSamples(MainWindow& window);
+};
+
 class MainWindowUiBuilder {
 public:
     static QTableView* createView(MainWindow& window, QAbstractItemModel* model, int stretchColumn);
@@ -727,17 +734,21 @@ void MainWindow::markDirty() {
 }
 
 bool MainWindow::saveData() {
+    return MainWindowDataController::save(*this);
+}
+
+bool MainWindowDataController::save(MainWindow& window) {
     try {
-        house_->saveAll(*storage_);
-    } catch (const PublishingException& e) {
-        showError(e);
+        window.house_->saveAll(*window.storage_);
+    } catch (const PublishingException& error) {
+        window.showError(error);
         return false;
     }
-    dirty_ = false;
-    loadFailed_ = false;
-    saveUiState();
-    updateTitle();
-    statusBar()->showMessage("Всё сохранено в " + QString::fromStdString(storage_->dataDir()));
+    window.dirty_ = false;
+    window.loadFailed_ = false;
+    window.saveUiState();
+    window.updateTitle();
+    window.statusBar()->showMessage("Всё сохранено в " + QString::fromStdString(window.storage_->dataDir()));
     return true;
 }
 
@@ -1039,28 +1050,36 @@ void MainWindow::exportCsv(const QTableView* view, const QString& defaultName) {
                                                            
 
 void MainWindow::loadFromStorage() {
-    if (!maybeSave()) return;
+    MainWindowDataController::load(*this);
+}
+
+void MainWindowDataController::load(MainWindow& window) {
+    if (!window.maybeSave()) return;
     try {
-        house_->loadAll(*storage_);
-    } catch (const PublishingException& e) {
-        showError(e);
+        window.house_->loadAll(*window.storage_);
+    } catch (const PublishingException& error) {
+        window.showError(error);
         return;
     }
-    dirty_ = false;
-    loadFailed_ = false;
-    refreshAll();
-    updateTitle();
-    statusBar()->showMessage("Данные загружены из " + QString::fromStdString(storage_->dataDir()));
+    window.dirty_ = false;
+    window.loadFailed_ = false;
+    window.refreshAll();
+    window.updateTitle();
+    window.statusBar()->showMessage("Данные загружены из " + QString::fromStdString(window.storage_->dataDir()));
 }
 
 void MainWindow::loadSamples() {
-    if (QMessageBox::question(this, "Примеры данных",
+    MainWindowDataController::loadSamples(*this);
+}
+
+void MainWindowDataController::loadSamples(MainWindow& window) {
+    if (QMessageBox::question(&window, "Примеры данных",
                               "Текущие данные будут заменены примерами. Продолжить?") != QMessageBox::Yes)
         return;
-    house_->loadSampleData();
-    markDirty();
-    refreshAll();
-    statusBar()->showMessage("Загружены примеры данных");
+    window.house_->loadSampleData();
+    window.markDirty();
+    window.refreshAll();
+    window.statusBar()->showMessage("Загружены примеры данных");
 }
 
 // Catalog operations are isolated from MainWindow to keep the window class focused.
