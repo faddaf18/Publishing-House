@@ -1,7 +1,7 @@
 #include <QApplication>
 #include <QCoreApplication>
-#include "gui/MainWindow.h"
-#include "gui/Theme.h"
+#include "gui/headers/MainWindow.h"
+#include "gui/headers/Theme.h"
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);

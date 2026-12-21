@@ -28,7 +28,7 @@ if(BUILD_APP)
 endif()
 
 if(BUILD_TESTS)
-    file(GLOB CORE_SOURCES CONFIGURE_DEPENDS src/core/*.cpp)
+    file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/core/*.cpp src/core/*.h)
     add_executable(core_tests tests/core_tests.cpp ${CORE_SOURCES})
     target_include_directories(core_tests PRIVATE src)
     if(MSVC)
