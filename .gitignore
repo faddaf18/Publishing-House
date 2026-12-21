@@ -6,8 +6,9 @@ build-*/
 /release
 /resources
 /sample_texts
-/tests
-*.md
 *.pro
+/PublishingHouse.qtvscr
 *.slnx
-*.txt
+/PublishingHouse.vcxproj.filters
+/README.md
+/PublishingHouse.vcxproj
