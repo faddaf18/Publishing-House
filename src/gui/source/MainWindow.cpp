@@ -39,6 +39,7 @@
 #include <QTextBrowser>
 #include <QTableWidget>
 #include "core/headers/EnumUtils.h"
+#include "core/headers/Logger.h"
 #include <QTableWidgetItem>
 #include <QAbstractItemView>
 #include <QTimer>
@@ -51,6 +52,7 @@
 #include <algorithm>
 #include <array>
 #include <ranges>
+#include <format>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -933,9 +935,11 @@ bool MainWindow::exportPdf(const QString& html, const QMap<QString, QByteArray>&
     if (!path.endsWith(".pdf", Qt::CaseInsensitive)) path += ".pdf";
 
     if (QString error; !PdfExporter::exportHtml(html, images, path, title, &error)) {
+        Logger::error("EXPORT", std::string("Не удалось сформировать PDF: ") + error.toStdString());
         QMessageBox::critical(this, "Ошибка", error);
         return false;
     }
+    Logger::info("EXPORT", std::string("Сформирован PDF-документ: ") + title.toStdString());
     statusBar()->showMessage("PDF сохранён: " + path);
     if (QMessageBox::question(this, "PDF создан", "Файл сохранён:\n" + path + "\n\nОткрыть его?") ==
         QMessageBox::Yes)
@@ -972,12 +976,15 @@ void MainWindow::exportCsv(const QTableView* view, const QString& defaultName) {
     }
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        Logger::error("EXPORT", std::string("Не удалось создать CSV-файл: ") + file.errorString().toStdString());
         QMessageBox::critical(this, "Ошибка", "Не удалось создать файл: " + path);
         return;
     }
     file.write(QByteArray::fromHex("EFBBBF"));
     file.write(text.toUtf8());
     file.close();
+    Logger::info("EXPORT", std::format("Экспортирована таблица CSV: {}, строк={}",
+                                       defaultName.toStdString(), model->rowCount()));
     statusBar()->showMessage(QString("Таблица сохранена: %1 (строк: %2)").arg(path).arg(model->rowCount()));
 }
 
@@ -1334,6 +1341,7 @@ void MainWindowEditorial::submitWork(MainWindow& window) {
     const QString directory = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
                                   .filePath("submissions");
     if (!QDir().mkpath(directory)) {
+        Logger::warning("SUBMISSION", "Не удалось создать каталог для загружаемых произведений");
         QMessageBox::warning(&window, "Ошибка", "Не удалось создать папку для документов.");
         return;
     }
@@ -1341,6 +1349,7 @@ void MainWindowEditorial::submitWork(MainWindow& window) {
     const QString storedPath = QDir(directory).filePath(
         QUuid::createUuid().toString(QUuid::WithoutBraces) + ".docx");
     if (!QFile::copy(sourcePath, storedPath)) {
+        Logger::warning("SUBMISSION", "Не удалось скопировать DOCX-файл в хранилище заявок");
         QMessageBox::warning(&window, "Ошибка", "Не удалось сохранить документ.");
         return;
     }
@@ -1364,6 +1373,7 @@ void MainWindowEditorial::submitWork(MainWindow& window) {
     settings.setValue("status", "На рассмотрении");
     settings.endArray();
 
+    Logger::info("SUBMISSION", "Новое произведение добавлено в редакторскую очередь");
     refreshSubmissionTable(window);
     QMessageBox::information(&window, "Отправлено", "Документ передан редакции на рассмотрение.");
 }
@@ -1423,10 +1433,12 @@ void MainWindowEditorial::openSelectedSubmission(MainWindow& window) {
     }
     const QString path = rows[submissionIndex].value("file").toString();
     if (path.isEmpty() || !QFileInfo::exists(path)) {
+        Logger::warning("SUBMISSION", "Не удалось открыть документ из редакторской очереди: файл не найден");
         QMessageBox::warning(&window, "Документ", "Файл не найден.");
         return;
     }
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    Logger::info("SUBMISSION", "Документ из редакторской очереди открыт для просмотра");
 }
 
 void MainWindowEditorial::changeSubmissionStatus(MainWindow& window, bool approved) {
@@ -1474,6 +1486,8 @@ void MainWindowEditorial::changeSubmissionStatus(MainWindow& window, bool approv
 
     submission.insert("status", approved ? approvedStatus : QStringLiteral("Отклонено редактором"));
     writeSubmissionRows(settings, rows);
+    Logger::info("SUBMISSION", approved ? "Произведение одобрено; автор и издание добавлены"
+                                         : "Произведение отклонено главным администратором");
     refreshSubmissionTable(window);
 }
 
@@ -1518,6 +1532,7 @@ void MainWindowEditorial::deleteRejectedSubmissions(MainWindow& window) {
 
     writeSubmissionRows(settings, keptRows);
     refreshSubmissionTable(window);
+    Logger::info("SUBMISSION", std::format("Удалены отклонённые заявки: {}", removedCount));
     window.statusBar()->showMessage(QString("Удалено отклонённых заявок: %1").arg(removedCount));
 }
 

@@ -19,6 +19,7 @@
 #include "core/headers/PrintRequest.h"
 #include "core/headers/PrintShop.h"
 #include "core/headers/PublishingHouse.h"
+#include "core/headers/Logger.h"
 #include "core/headers/EnumUtils.h"
 #include "core/headers/exceptions/PublishingException.h"
 #include "core/headers/exceptions/FileCorruptedException.h"
@@ -203,6 +204,7 @@ void FileStorage::saveAll(const PublishingHouse& house) const {
     savePrintHistory(house);
     saveSignatures(house);
     saveCovers(house);
+    Logger::info("STORAGE", std::format("Сохранение данных завершено; каталог={}", dataDir_));
 }
 
 void FileStorage::loadPrintHistory(const Repository<PrintRequest>& requests) const {
@@ -356,6 +358,7 @@ void FileStorage::loadAll(PublishingHouse& house) const {
     house.data_.catalogItems = std::move(catalogItems);
     house.data_.catalogOrders = std::move(catalogOrders);
     house.ensureReferenceData();
+    Logger::info("STORAGE", std::format("Загрузка данных завершена; каталог={}", dataDir_));
 }
 
 void FileStorage::saveEmployees(const PublishingHouse& house) const {
@@ -363,6 +366,7 @@ void FileStorage::saveEmployees(const PublishingHouse& house) const {
     fs::create_directories(toPath(dataDir_), ec);
     if (ec) throw PublishingException(std::format("Не удалось создать папку: {}", dataDir_));
     save(house.data_.employees, employeesFile_);
+    Logger::info("STORAGE", std::format("Сохранены данные сотрудников; файл={}", employeesFile_));
 }
 
 void FileStorage::loadEmployees(PublishingHouse& house) const {

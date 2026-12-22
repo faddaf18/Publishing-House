@@ -7,6 +7,7 @@
 #include "core/headers/FileStorage.h"
 #include "core/headers/PrintBook.h"
 #include "core/headers/Utils.h"
+#include "core/headers/Logger.h"
 #include "core/headers/EnumUtils.h"
 #include "core/headers/exceptions/PublishingException.h"
 #include "core/headers/exceptions/InvalidInputException.h"
@@ -14,9 +15,11 @@
 
 void PublishingHousePeople::addAuthor(const Author& author) {
     auto created = std::make_shared<Author>(repositories().authors.nextId(), "", "", "", "", "");
+    const int authorId = created->getId();
     created->setName(author.getLastName(), author.getFirstName(), author.getMiddleName());
     created->setContacts(author.getEmail(), author.getPhone());
     repositories().authors.add(std::move(created));
+    Logger::info("AUTHOR", std::format("Добавлен автор id={}", authorId));
 }
 
 void PublishingHouseEditorial::validatePublication(const PublicationPtr& publication) const {
@@ -46,7 +49,9 @@ void PublishingHouseEditorial::validatePublication(const PublicationPtr& publica
 void PublishingHouseEditorial::addPublication(PublicationPtr publication) {
     validatePublication(publication);
     publication->setId(repositories().publications.nextId());
+    const int publicationId = publication->getId();
     repositories().publications.add(std::move(publication));
+    Logger::info("PUBLICATION", std::format("Добавлено издание id={}", publicationId));
 }
 
 std::string PublishingHouseEditorial::updatePublication(int id, const PublicationPtr& data) {
@@ -94,11 +99,13 @@ std::string PublishingHouseEditorial::updatePublication(int id, const Publicatio
         note += std::format("Договоры переоформлены на нового автора: {}. ", contractsUpdated);
     if (requestsUpdated > 0)
         note += std::format("Число страниц обновлено в заявках на печать: {}. ", requestsUpdated);
+    Logger::info("PUBLICATION", std::format("Изменено издание id={}", id));
     return note;
 }
 
 void PublishingHouseEditorial::removePublication(int id) {
     removePublicationRecords(id);
+    Logger::info("PUBLICATION", std::format("Удалено издание id={}", id));
 }
 
 PublicationPtr PublishingHouseEditorial::findPublication(int id) const {
@@ -132,6 +139,8 @@ Contract& PublishingHouseEditorial::signContract(int authorId, int publicationId
     contract->setStatus(ContractStatus::Signed);
     contract->setEmployeeId(employeeId);
     repositories().contracts.add(contract);
+    Logger::info("CONTRACT", std::format("Создан договор id={}, employeeId={}",
+                                          contract->getId(), employeeId));
     return *contract;
 }
 
@@ -143,10 +152,14 @@ Contract& PublishingHouseEditorial::updateContract(int contractId, int authorId,
         checkTerms(authorId, publicationId, royaltyPercent, signDate, expiryDate);
     contract->setTerms(author.get(), publication.get(), royaltyPercent, std::move(signDate),
                        std::move(expiryDate));
+    Logger::info("CONTRACT", std::format("Изменён договор id={}", contractId));
     return *contract;
 }
 
-void PublishingHouseEditorial::removeContract(int contractId) { repositories().contracts.removeById(contractId); }
+void PublishingHouseEditorial::removeContract(int contractId) {
+    repositories().contracts.removeById(contractId);
+    Logger::info("CONTRACT", std::format("Удалён договор id={}", contractId));
+}
 
 void PublishingHouseEditorial::changeContractStatus(int contractId, ContractStatus status) const {
     auto contract = repositories().contracts.findById(contractId);
@@ -154,6 +167,8 @@ void PublishingHouseEditorial::changeContractStatus(int contractId, ContractStat
         reviving && contract->isExpired(util::todayIso()))
         throw ContractExpiredException(contractId);
     contract->setStatus(status);
+    Logger::info("CONTRACT", std::format("Изменён статус договора id={}: {}",
+                                          contractId, toString(status)));
 }
 
 std::vector<PublicationPtr> PublishingHouseEditorial::searchByTitle(std::string_view text) const {

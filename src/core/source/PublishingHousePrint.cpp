@@ -6,6 +6,7 @@
 #include "core/headers/PrintBook.h"
 #include "core/headers/PublishingHouse.h"
 #include "core/headers/Utils.h"
+#include "core/headers/Logger.h"
 #include "core/headers/EnumUtils.h"
 #include "core/headers/exceptions/PublishingException.h"
 #include "core/headers/exceptions/InvalidInputException.h"
@@ -87,6 +88,7 @@ void PublishingHousePrint::addPrintShop(const std::string& name, const std::stri
                                    const std::string& address, double pricePerPage, double setupFee) {
     checkShopData(name, city, address, pricePerPage, setupFee);
     repositories().printShops.add(std::make_shared<PrintShop>(repositories().printShops.nextId(), name, city, address, pricePerPage, setupFee));
+    Logger::info("PRINT_SHOP", "Добавлена типография");
 }
 
 void PublishingHousePrint::updatePrintShop(int id, const std::string& name, const std::string& city,
@@ -94,6 +96,7 @@ void PublishingHousePrint::updatePrintShop(int id, const std::string& name, cons
     auto shop = repositories().printShops.findById(id);
     checkShopData(name, city, address, pricePerPage, setupFee);
     *shop = PrintShop(id, name, city, address, pricePerPage, setupFee);
+    Logger::info("PRINT_SHOP", std::format("Изменена типография id={}", id));
 }
 
 int PublishingHousePrint::shopUsage(int shopId) const {
@@ -109,6 +112,7 @@ void PublishingHousePrint::removePrintShop(int id) {
                                                 shop->getName(), used));
     }
     repositories().printShops.removeById(id);
+    Logger::info("PRINT_SHOP", std::format("Удалена типография id={}", id));
 }
 
                                                      
@@ -136,6 +140,8 @@ PrintRequest& PublishingHousePrint::createPrintRequest(const PrintRequestCreatio
         priority, today, util::addDays(today, calcPrintDays(copies, binding, priority)), note, extraCosts});
     request->addEvent({today, PrintStatus::New, employeeId, "Заявка создана", PrintStatus::New, 0, extraCosts});
     repositories().printRequests.add(request);
+    Logger::info("PRINT_REQUEST", std::format("Создана заявка на печать id={}, publicationId={}, employeeId={}",
+                                                request->getId(), publicationId, employeeId));
     return *request;
 }
 
@@ -177,6 +183,7 @@ void PublishingHousePrint::updatePrintRequest(int id, const PrintRequestUpdate& 
         r->addEvent(snapshot);
     }
     r->setNote(note);
+    Logger::info("PRINT_REQUEST", std::format("Изменена заявка на печать id={}, employeeId={}", id, employeeId));
 }
 
 void PublishingHousePrint::changePrintStatus(int id, PrintStatus next, int employeeId, const std::string& today,
@@ -195,6 +202,8 @@ void PublishingHousePrint::changePrintStatus(int id, PrintStatus next, int emplo
                            r->getStatus(), r->getPrintedPages(), r->getExtraCosts()};
     r->setStatus(next);
     r->addEvent(event);
+    Logger::info("PRINT_REQUEST", std::format("Изменён статус заявки id={}, status={}, employeeId={}",
+                                                id, toString(next), employeeId));
 }
 
 void PublishingHousePrint::updatePrintProgress(int id, long long printedPages, int employeeId, const std::string& today) const {
@@ -226,6 +235,8 @@ void PublishingHousePrint::updatePrintProgress(int id, long long printedPages, i
     r->addEvent({today, r->getStatus(), employeeId,
                  std::format("Напечатано {} из {} стр. ({} %){}", printedPages, r->totalPages(), r->progressPercent(), note),
                  before, beforePrinted, beforeExtra});
+    Logger::info("PRINT_REQUEST", std::format("Обновлен ход печати заявки id={}, pages={}, employeeId={}",
+                                                id, printedPages, employeeId));
 }
 
 std::string PublishingHousePrint::undoPrintAction(int id) const {
@@ -234,6 +245,7 @@ std::string PublishingHousePrint::undoPrintAction(int id) const {
     if (!r->canUndo())
         throw PublishingException("Это действие нельзя отменить: оно записано старой версией программы");
     const PrintEvent undone = r->undoLast();
+    Logger::warning("PRINT_REQUEST", std::format("Отменено последнее действие заявки id={}", id));
     return undone.note;
 }
 
@@ -242,6 +254,7 @@ void PublishingHousePrint::removePrintRequest(int id) {
         r->getStatus() == PrintStatus::Printing || r->getStatus() == PrintStatus::Binding)
         throw PublishingException("Заявка в работе (печать или переплёт), удалить её нельзя");
     repositories().printRequests.removeById(id);
+    Logger::info("PRINT_REQUEST", std::format("Удалена заявка на печать id={}", id));
 }
 
 double PublishingHousePrint::printEstimate(int requestId) const {
@@ -348,5 +361,7 @@ std::string PublishingHousePrint::editPrintRequest(int id, const PrintRequestDat
         description = std::format("{}{}{}", description, i == 0 ? ": " : "; ", changes[i]);
     }
     r->addEvent({today, d.status, employeeId, description, prevStatus, prevPrinted, prevExtra});
+    Logger::info("PRINT_REQUEST", std::format("Отредактирована заявка на печать id={}, employeeId={}",
+                                                id, employeeId));
     return description;
 }

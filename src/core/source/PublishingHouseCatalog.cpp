@@ -5,6 +5,7 @@
 #include <utility>
 #include "core/headers/PublishingHouse.h"
 #include "core/headers/Utils.h"
+#include "core/headers/Logger.h"
 #include "core/headers/exceptions/PublishingException.h"
 #include "core/headers/exceptions/InvalidInputException.h"
 
@@ -79,9 +80,11 @@ void PublishingHouseCatalog::updateCatalogItem(int publicationId, double price, 
 
     if (repositories().catalogItems.containsId(publicationId)) {
         repositories().catalogItems.findById(publicationId)->setData(price, minStock, annotation);
+        Logger::info("CATALOG", std::format("Изменены параметры позиции каталога publicationId={}", publicationId));
         return;
     }
     repositories().catalogItems.add(std::make_shared<CatalogItem>(publicationId, price, minStock, annotation));
+    Logger::info("CATALOG", std::format("Добавлена позиция каталога publicationId={}", publicationId));
 }
 
 void PublishingHouseCatalog::setCatalogCover(int publicationId, std::string png) {
@@ -96,6 +99,7 @@ void PublishingHouseCatalog::setCatalogCover(int publicationId, std::string png)
         repositories().catalogItems.add(item);
     }
     item->setCover(std::move(png));
+    Logger::info("CATALOG", std::format("Изменена обложка издания publicationId={}", publicationId));
 }
 
 CatalogOrder& PublishingHouseCatalog::createOrder(int publicationId, const std::string& customer, int quantity,
@@ -114,6 +118,8 @@ CatalogOrder& PublishingHouseCatalog::createOrder(int publicationId, const std::
     auto order = std::make_shared<CatalogOrder>(repositories().catalogOrders.nextId(), publicationId, customer, quantity,
                                                 price, today, employeeId);
     repositories().catalogOrders.add(order);
+    Logger::info("ORDER", std::format("Создан заказ id={}, publicationId={}, quantity={}, employeeId={}",
+                                       order->getId(), publicationId, quantity, employeeId));
     return *order;
 }
 
@@ -125,9 +131,13 @@ void PublishingHouseCatalog::changeOrderStatus(int orderId, OrderStatus next) co
                                                 toString(order->getStatus()), toString(next)));
     }
     order->setStatus(next);                                                                   
+    Logger::info("ORDER", std::format("Изменён статус заказа id={}, status={}", orderId, toString(next)));
 }
 
-void PublishingHouseCatalog::removeOrder(int orderId) { repositories().catalogOrders.removeById(orderId); }
+void PublishingHouseCatalog::removeOrder(int orderId) {
+    repositories().catalogOrders.removeById(orderId);
+    Logger::info("ORDER", std::format("Удалён заказ id={}", orderId));
+}
 
 std::vector<CatalogOrderPtr> PublishingHouseCatalog::ordersOf(int publicationId) const {
     return repositories().catalogOrders.findIf([publicationId](const CatalogOrder& o) { return o.getPublicationId() == publicationId; });
