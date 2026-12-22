@@ -1,100 +1,150 @@
 #include "core/headers/Logger.h"
 
+#include <charconv>
 #include <chrono>
 #include <ctime>
+#include <exception>
 #include <filesystem>
 #include <fstream>
-#include <iomanip>
 #include <iostream>
 #include <mutex>
-#include <sstream>
 #include <string>
+#include <string_view>
+#include <stdexcept>
 #include <system_error>
 
 namespace {
-namespace fs = std::filesystem;
+    namespace fs = std::filesystem;
 
-std::mutex& loggerMutex() {
-    static std::mutex mutex;
-    return mutex;
-}
-
-fs::path& loggerPath() {
-    static fs::path path = fs::path("logs") / "publishing_house.log";
-    return path;
-}
-
-std::tm safeLocalTime(const std::time_t& value) {
-    std::tm result{};
-#if defined(_WIN32)
-    localtime_s(&result, &value);
-#else
-    localtime_r(&value, &result);
-#endif
-    return result;
-}
-
-std::tm safeUtcTime(const std::time_t& value) {
-    std::tm result{};
-#if defined(_WIN32)
-    gmtime_s(&result, &value);
-#else
-    gmtime_r(&value, &result);
-#endif
-    return result;
-}
-
-long timezoneOffsetSeconds(const std::tm& localTime, const std::tm& utcTime) {
-    std::tm localCopy = localTime;
-    std::tm utcCopy = utcTime;
-    utcCopy.tm_isdst = localTime.tm_isdst;
-    const std::time_t localAsEpoch = std::mktime(&localCopy);
-    const std::time_t utcAsLocalEpoch = std::mktime(&utcCopy);
-    if (localAsEpoch == static_cast<std::time_t>(-1) ||
-        utcAsLocalEpoch == static_cast<std::time_t>(-1)) {
-        return 0L;
+    std::mutex& loggerMutex() {
+        static std::mutex mutex;
+        return mutex;
     }
-    return static_cast<long>(std::difftime(localAsEpoch, utcAsLocalEpoch));
-}
 
-std::string timestamp() {
-    const auto now = std::chrono::system_clock::now();
-    const auto wholeSeconds = std::chrono::floor<std::chrono::seconds>(now);
-    const std::time_t nowTime = std::chrono::system_clock::to_time_t(wholeSeconds);
-    const std::tm localTime = safeLocalTime(nowTime);
-    const std::tm utcTime = safeUtcTime(nowTime);
-    const long offset = timezoneOffsetSeconds(localTime, utcTime);
-    const long absoluteOffset = offset < 0 ? -offset : offset;
-    const long offsetHours = absoluteOffset / 3600L;
-    const long offsetMinutes = (absoluteOffset % 3600L) / 60L;
-    const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(
-        now - wholeSeconds).count();
+    fs::path& loggerPath() {
+        static fs::path path = fs::path("logs") / "publishing_house.log";
+        return path;
+    }
 
-    std::ostringstream output;
-    output << std::put_time(&localTime, "%Y-%m-%d %H:%M:%S")
-           << '.' << std::setw(3) << std::setfill('0') << milliseconds
-           << (offset < 0 ? '-' : '+')
-           << std::setw(2) << std::setfill('0') << offsetHours
-           << ':' << std::setw(2) << std::setfill('0') << offsetMinutes;
-    return output.str();
-}
+    bool safeLocalTime(const std::time_t& value, std::tm& result) noexcept {
+#if defined(_WIN32)
+        return localtime_s(&result, &value) == 0;
+#else
+        return localtime_r(&value, &result) != nullptr;
+#endif
+    }
 
-std::string cleanField(std::string_view value) {
-    std::string result;
-    result.reserve(value.size());
-    for (const char character : value) {
-        if (character == '\n') {
-            result += "\\n";
-        } else if (character == '\r') {
-            result += "\\r";
-        } else if (character == '\t') {
-            result += "\\t";
-        } else {
-            result += character;
+    bool safeUtcTime(const std::time_t& value, std::tm& result) noexcept {
+#if defined(_WIN32)
+        return gmtime_s(&result, &value) == 0;
+#else
+        return gmtime_r(&value, &result) != nullptr;
+#endif
+    }
+
+    std::chrono::seconds timezoneOffsetSeconds(const std::tm& localTime,
+        const std::tm& utcTime) noexcept {
+        using namespace std::chrono;
+
+        const year_month_day localDate{
+            year{ localTime.tm_year + 1900 },
+            month{ static_cast<unsigned>(localTime.tm_mon + 1) },
+            day{ static_cast<unsigned>(localTime.tm_mday) }
+        };
+        const year_month_day utcDate{
+            year{ utcTime.tm_year + 1900 },
+            month{ static_cast<unsigned>(utcTime.tm_mon + 1) },
+            day{ static_cast<unsigned>(utcTime.tm_mday) }
+        };
+
+        const auto localDateTime = sys_days{ localDate } + hours{ localTime.tm_hour }
+        + minutes{ localTime.tm_min } + seconds{ localTime.tm_sec };
+        const auto utcDateTime = sys_days{ utcDate } + hours{ utcTime.tm_hour }
+        + minutes{ utcTime.tm_min } + seconds{ utcTime.tm_sec };
+
+        return duration_cast<seconds>(localDateTime - utcDateTime);
+    }
+
+    void appendPaddedNumber(std::string& output, int value, std::size_t width) {
+        char buffer[32]{};
+        const auto conversion = std::to_chars(buffer, buffer + sizeof(buffer), value);
+        if (conversion.ec != std::errc{}) {
+            return;
         }
+
+        const auto length = static_cast<std::size_t>(conversion.ptr - buffer);
+        if (length < width) {
+            output.append(width - length, '0');
+        }
+        output.append(buffer, conversion.ptr);
     }
-    return result;
-}
+
+    std::string timestamp() {
+        using namespace std::chrono;
+
+        const auto now = system_clock::now();
+        const auto wholeSeconds = floor<seconds>(now);
+        const std::time_t nowTime = system_clock::to_time_t(wholeSeconds);
+
+        std::tm localTime{};
+        std::tm utcTime{};
+        if (!safeLocalTime(nowTime, localTime) || !safeUtcTime(nowTime, utcTime)) {
+            throw std::runtime_error("Не удалось определить локальное время для журнала.");
+        }
+
+        const auto offset = timezoneOffsetSeconds(localTime, utcTime).count();
+        const auto absoluteOffset = offset < 0 ? -offset : offset;
+        const auto offsetHours = static_cast<int>(absoluteOffset / 3600);
+        const auto offsetMinutes = static_cast<int>((absoluteOffset % 3600) / 60);
+        const auto millisecondPart = static_cast<int>(
+            duration_cast<std::chrono::milliseconds>(now - wholeSeconds).count());
+
+        std::string result;
+        result.reserve(32);
+        appendPaddedNumber(result, localTime.tm_year + 1900, 4);
+        result += '-';
+        appendPaddedNumber(result, localTime.tm_mon + 1, 2);
+        result += '-';
+        appendPaddedNumber(result, localTime.tm_mday, 2);
+        result += ' ';
+        appendPaddedNumber(result, localTime.tm_hour, 2);
+        result += ':';
+        appendPaddedNumber(result, localTime.tm_min, 2);
+        result += ':';
+        appendPaddedNumber(result, localTime.tm_sec, 2);
+        result += '.';
+        appendPaddedNumber(result, millisecondPart, 3);
+        result += offset < 0 ? '-' : '+';
+        appendPaddedNumber(result, offsetHours, 2);
+        result += ':';
+        appendPaddedNumber(result, offsetMinutes, 2);
+
+        return result;
+    }
+
+    std::string cleanField(std::string_view value) {
+        std::string result;
+        result.reserve(value.size());
+        for (const char character : value) {
+            if (character == '\n') {
+                result += "\\n";
+            }
+            else if (character == '\r') {
+                result += "\\r";
+            }
+            else if (character == '\t') {
+                result += "\\t";
+            }
+            else {
+                result += character;
+            }
+        }
+        return result;
+    }
+
+    void reportLoggerFailure(const std::exception& exception) noexcept {
+        std::clog << "Ошибка журналирования: " << exception.what() << '\n';
+    }
 }
 
 void Logger::setLogFilePath(std::string_view utf8Path) noexcept {
@@ -106,13 +156,17 @@ void Logger::setLogFilePath(std::string_view utf8Path) noexcept {
             encodedPath.push_back(static_cast<char8_t>(character));
         }
         loggerPath() = fs::path(encodedPath);
-        const fs::path parent = loggerPath().parent_path();
-        if (!parent.empty()) {
+
+        if (const fs::path parent = loggerPath().parent_path(); !parent.empty()) {
             std::error_code error;
             fs::create_directories(parent, error);
+            if (error) {
+                std::clog << "Не удалось создать каталог журнала: " << error.message() << '\n';
+            }
         }
-    } catch (...) {
-        // Logging must never interrupt the application.
+    }
+    catch (const std::exception& exception) {
+        reportLoggerFailure(exception);
     }
 }
 
@@ -129,11 +183,11 @@ void Logger::error(std::string_view category, std::string_view message) noexcept
 }
 
 void Logger::write(std::string_view level, std::string_view category,
-                   std::string_view message) noexcept {
+    std::string_view message) noexcept {
     try {
         std::lock_guard lock(loggerMutex());
-        const fs::path parent = loggerPath().parent_path();
-        if (!parent.empty()) {
+
+        if (const fs::path parent = loggerPath().parent_path(); !parent.empty()) {
             std::error_code error;
             fs::create_directories(parent, error);
             if (error) {
@@ -147,10 +201,12 @@ void Logger::write(std::string_view level, std::string_view category,
             std::clog << "Не удалось открыть файл журнала для записи.\n";
             return;
         }
+
         output << '[' << timestamp() << "] [" << cleanField(level) << "] ["
-               << cleanField(category) << "] " << cleanField(message) << '\n';
+            << cleanField(category) << "] " << cleanField(message) << '\n';
         output.flush();
-    } catch (...) {
-        // Logging must never interrupt the application, including during exception handling.
+    }
+    catch (const std::exception& exception) {
+        reportLoggerFailure(exception);
     }
 }
