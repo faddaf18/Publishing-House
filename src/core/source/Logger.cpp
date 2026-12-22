@@ -1,5 +1,6 @@
 #include "core/headers/Logger.h"
 
+#include <array>
 #include <charconv>
 #include <chrono>
 #include <ctime>
@@ -15,6 +16,11 @@
 
 namespace {
     namespace fs = std::filesystem;
+
+    class LoggerTimestampException final : public std::runtime_error {
+    public:
+        using std::runtime_error::runtime_error;
+    };
 
     std::mutex& loggerMutex() {
         static std::mutex mutex;
@@ -66,17 +72,19 @@ namespace {
     }
 
     void appendPaddedNumber(std::string& output, int value, std::size_t width) {
-        char buffer[32]{};
-        const auto conversion = std::to_chars(buffer, buffer + sizeof(buffer), value);
+        std::array<char, 32> buffer{};
+        const auto conversion = std::to_chars(
+            buffer.data(), buffer.data() + buffer.size(), value);
         if (conversion.ec != std::errc{}) {
             return;
         }
 
-        const auto length = static_cast<std::size_t>(conversion.ptr - buffer);
-        if (length < width) {
+        if (const auto length = static_cast<std::size_t>(conversion.ptr - buffer.data());
+            length < width) {
             output.append(width - length, '0');
         }
-        output.append(buffer, conversion.ptr);
+        output.append(buffer.data(),
+            static_cast<std::size_t>(conversion.ptr - buffer.data()));
     }
 
     std::string timestamp() {
@@ -89,7 +97,8 @@ namespace {
         std::tm localTime{};
         std::tm utcTime{};
         if (!safeLocalTime(nowTime, localTime) || !safeUtcTime(nowTime, utcTime)) {
-            throw std::runtime_error("Не удалось определить локальное время для журнала.");
+            throw LoggerTimestampException(
+                "Не удалось определить локальное время для журнала.");
         }
 
         const auto offset = timezoneOffsetSeconds(localTime, utcTime).count();
