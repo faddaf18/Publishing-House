@@ -8,7 +8,6 @@ build-*/
 /sample_texts
 *.pro
 *.qtvscr
-*.slnx
 *.vcxproj
 *.filters
-*.md
+/README.md
